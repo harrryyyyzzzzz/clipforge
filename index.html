@@ -395,7 +395,7 @@ async function loadProject() {
   try {
     const ms = await DB.all('media');
     ms.sort((a, b) => a.id - b.id);
-    for (const m of ms) addMediaBlob(m.blob, m.name, m.type, { id: m.id, noSave: true }).catch(() => {});
+    for (const m of ms) addMediaBlob(m.blob, m.name, m.type, { id: m.id, noSave: true, generated: m.generated }).catch(() => {});
     const p = await DB.get('kv', 'project');
     if (p) {
       setAspect(p.W + 'x' + p.H, true);
@@ -404,7 +404,7 @@ async function loadProject() {
       if (S.clips.length || S.overlays.length) toast('Welcome back — your last project was restored');
     }
   } catch (e) { console.warn('Autosave unavailable', e); }
-  S.loaded = true; renderAll(); $('#saveState').textContent = S.media.length ? 'Saved' : '';
+  cleanupGenerated(); S.loaded = true; renderAll(); $('#saveState').textContent = S.media.length ? 'Saved' : '';
 }
 
 /* ================= audio graph ================= */
@@ -452,18 +452,32 @@ function importFiles(files) {
 function addMediaBlob(blob, name, type, opts = {}) {
   const id = opts.id || uid++;
   uid = Math.max(uid, id + 1);
-  const m = { id, type, name, blob, url: URL.createObjectURL(blob), duration: 0, thumb: '' };
+  const m = { id, type, name, blob, url: URL.createObjectURL(blob), duration: 0, thumb: '', generated: !!opts.generated };
   S.media.push(m); renderBin();
-  if (!opts.noSave) DB.put('media', { id, type, name, blob }).catch(() => toast('Could not save this file for next time (browser storage full?)'));
+  if (!opts.noSave) DB.put('media', { id, type, name, blob, generated: !!opts.generated }).catch(() => toast('Could not save this file for next time (browser storage full?)'));
   return new Promise((resolve, reject) => {
-    const ready = () => { renderBin(); renderTL(); if (!S.playing) draw(); if (opts.autoAdd) addToTimeline(m); if ($('#ovBox [data-needs-media]')) openGenerator('montage'); const mc = $('#mCount'); if (mc) mc.textContent = visualMedia().length; resolve(m); };
-    const fail = () => { toast('This browser cannot open ' + name); reject(); };
+    let settled = false, el = null;
+    const freeProbe = () => { if (el) { el.onerror = null; el.removeAttribute('src'); el.load(); el = null; } };
+    const ready = () => {
+      if (settled) return; settled = true; clearTimeout(timer); freeProbe();
+      renderBin(); renderTL(); if (!S.playing) draw(); if (opts.autoAdd) addToTimeline(m);
+      if ($('#ovBox [data-needs-media]')) openGenerator('montage');
+      const mc = $('#mCount'); if (mc) mc.textContent = visualMedia().length;
+      resolve(m);
+    };
+    const fail = () => {
+      if (settled) return; settled = true; clearTimeout(timer); freeProbe();
+      if (!opts.noSave) { S.media = S.media.filter(x => x !== m); DB.del('media', id).catch(() => {}); renderBin(); }
+      toast('This browser cannot open ' + name);
+      reject(new Error('This browser cannot open ' + name));
+    };
+    const timer = setTimeout(() => { if (!m.duration) fail(); }, 20000); // never wait forever
     if (type === 'image') {
       const img = new Image();
       img.onload = () => { m.img = img; m.thumb = m.url; m.duration = 3; ready(); };
       img.onerror = fail; img.src = m.url;
     } else {
-      const el = document.createElement(type);
+      el = document.createElement(type);
       el.preload = 'auto'; el.muted = true; el.src = m.url; el.onerror = fail;
       el.onloadedmetadata = () => getDuration(el, d => {
         m.duration = d;
@@ -476,7 +490,7 @@ function addMediaBlob(blob, name, type, opts = {}) {
             m.thumb = c.toDataURL('image/jpeg', .7); ready();
           };
           el.currentTime = Math.min(1, d / 3);
-        } else waveform(blob).then(u => { m.thumb = u; ready(); }).catch(ready);
+        } else { freeProbe(); waveform(blob).then(u => { m.thumb = u; ready(); }).catch(ready); }
       });
     }
   });
@@ -593,8 +607,18 @@ function syncAll(play) {
   for (const c of S.clips) if (c.kind === 'video') items.push({ o: c, start: c.start, L: len(c), rate: c.speed, fi: Math.max(c.fade, c._tr || 0), fo: Math.max(c.fade, c._trOut || 0) });
   for (const o of S.overlays) if (o.type === 'media' && media(o.mid)?.type === 'video') items.push({ o, start: o.start, L: o.dur, rate: 1, fi: 0, fo: 0 });
   for (const a of S.audios) items.push({ o: a, start: a.start, L: a.out - a.in, rate: 1, fi: a.fi, fo: a.fo });
+  // Browsers only allow a limited number of video/audio players per page, so we keep players
+  // just for clips near the playhead and free the rest. They are recreated when needed.
+  const keep = new Set();
   for (const { o, start, L, rate, fi, fo } of items) {
     if (!media(o.mid)) continue;
+    const ahead = start - t, behind = t - (start + L);
+    if (ahead > 4 || behind > 1) {
+      const r = ELS.get(o.id);
+      if (r && ahead <= 15 && behind <= 10) { if (!r.el.paused) r.el.pause(); keep.add(o.id); }
+      continue;
+    }
+    keep.add(o.id);
     const r = getEl(o), el = r.el, active = t >= start && t < start + L;
     if (active) {
       const lt = o.in + (t - start) * rate;
@@ -616,6 +640,13 @@ function syncAll(play) {
       if (t < start && !el.seeking && Math.abs(el.currentTime - o.in) > 0.05) el.currentTime = o.in;
     }
   }
+  for (const id of [...ELS.keys()]) if (!keep.has(id)) releaseEl(id);
+}
+function releaseEl(id) {
+  const r = ELS.get(id); if (!r) return;
+  r.el.pause(); r.el.removeAttribute('src'); r.el.load(); r.el.remove();
+  if (r.gain) r.gain.disconnect();
+  ELS.delete(id);
 }
 
 /* ================= rendering ================= */
@@ -1383,7 +1414,17 @@ function toWav(ab) {
   for (let i = 0; i < n; i++) for (let c = 0; c < ch; c++) { const s = clamp(chans[c][i], -1, 1); v.setInt16(o, s < 0 ? s * 0x8000 : s * 0x7FFF, true); o += 2; }
   return new Blob([buf], { type: 'audio/wav' });
 }
-async function makeMusic(mood, dur) { return addMediaBlob(await synthMusic(mood, dur), `Music – ${mood} ${Math.round(dur)}s.wav`, 'audio'); }
+async function makeMusic(mood, dur) { return addMediaBlob(await synthMusic(mood, dur), `Music – ${mood} ${Math.round(dur)}s.wav`, 'audio', { generated: true }); }
+// Generated music that nothing uses any more (not the timeline, not undo/redo) is deleted so browser storage doesn't fill up.
+function cleanupGenerated() {
+  const inHistory = id => [...HIST.past, ...HIST.future].some(s => s.includes('"mid":' + id + ','));
+  for (const m of [...S.media]) {
+    if (!m.generated) continue;
+    if ([...S.audios, ...S.overlays, ...S.clips].some(o => o.mid === m.id) || inHistory(m.id)) continue;
+    S.media = S.media.filter(x => x !== m); URL.revokeObjectURL(m.url); DB.del('media', m.id).catch(() => {});
+  }
+  renderBin();
+}
 async function detectBeats(m) {
   if (m._beats) return m._beats;
   const ab = await decode(m.blob), d = ab.getChannelData(0), sr = ab.sampleRate, hop = 512, E = [];
@@ -1526,7 +1567,7 @@ function clipFromMedia(m, d, i, extra = {}) {
   return newClip('video', { mid: m.id, in: start, out: start + dd, fit: 'cover', ...extra });
 }
 function startGen(mode) { commit(); if (mode === 'replace') clearTimeline(); layout(); return S.total; }
-function finishGen(msg) { hideOverlay(); S.sel = null; renderAll(); seek(0); toast(msg || 'Video generated — press Play ▶'); }
+function finishGen(msg) { hideOverlay(); S.sel = null; cleanupGenerated(); renderAll(); seek(0); toast(msg || 'Video generated — press Play ▶'); }
 async function genStory() {
   const lines = $('#gScript').value.split('\n').map(s => s.trim()).filter(Boolean);
   if (!lines.length) return toast('Write at least one line (or pick a template)');
@@ -1675,7 +1716,7 @@ $('#zoom').oninput = e => { S.pps = +e.target.value; renderTL(); };
 $('#aspect').onchange = e => setAspect(e.target.value);
 document.addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.blur(); });
 document.addEventListener('keydown', e => {
-  if (e.target.matches('input,textarea,select') || S.exporting || $('#overlay').classList.contains('on')) return;
+  if ((e.target.closest && e.target.closest('input,textarea,select,[contenteditable]')) || S.exporting || $('#overlay').classList.contains('on')) return;
   const mod = e.metaKey || e.ctrlKey, key = e.key.toLowerCase();
   if (e.code === 'Space') { e.preventDefault(); S.playing ? pause() : play(); }
   else if (mod && key === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
