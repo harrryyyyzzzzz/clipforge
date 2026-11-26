@@ -1,0 +1,36 @@
+# ▶ Clipforge
+
+A video editor and video generator that runs entirely in your browser. It's one HTML file, with no install, no account and no uploads. Your videos never leave your computer.
+
+**[Open Clipforge →](https://harrryyyyzzzzz.github.io/clipforge/)**
+
+## ✨ Generate a video
+- **Text → Video:** write one line per scene. Clipforge designs each scene with an animated background, animated text, transitions and music. It comes with 7 templates (Birthday, Travel, Motivation, Product promo, Channel intro, Fun facts, Love note) and 8 visual styles.
+- **Auto-edit my clips:** turns your photos and videos into a montage. It picks highlights, cuts on the beat of the music, and adds camera motion, a color look, transitions and titles.
+- **Music:** creates an original, royalty-free soundtrack (Upbeat, Chill, Epic or Ambient) at any length.
+
+## 🎬 Edit
+- Timeline with video, overlay and audio tracks (extra rows appear automatically)
+- Trim by dragging edges, split (`S`), duplicate, delete, undo/redo, snapping
+- 11 transitions: crossfade, dip to black, flash, slide, wipe, circle, zoom, blur, glitch…
+- 9 looks (Cinematic, Vintage, Noir, Vivid, Dreamy…) plus manual color, vignette, grain and cinematic bars
+- Camera motion (zoom, pan), crop, reframe, mirror, speed 0.25×–4×, volume, fades
+- Text with 6 style presets and 10 animations (typewriter, word-by-word, pop, bounce…)
+- Emoji stickers, picture-in-picture, and animated backgrounds
+- Drag text and stickers directly on the preview
+- Record your camera, screen or a voiceover
+- Autosaves in your browser
+
+## ⬇ Export
+MP4 (or WebM in browsers without MP4 recording) in 16:9 (720p, 1080p, 4K), 9:16 for Reels/TikTok/Shorts, 1:1 or 4:5, at 24, 30 or 60 fps.
+
+## Use it
+Open the link above, or download `index.html` and double-click it. Works best in Chrome or Edge.
+
+## Good to know
+- Export plays the video through in real time. Keep the tab open and visible while it runs.
+- Projects are saved in the browser you used. Clearing your browser data removes them.
+- Some color effects may not work in older versions of Safari.
+
+## License
+MIT. See [LICENSE](LICENSE).
