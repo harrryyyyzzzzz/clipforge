@@ -27,6 +27,12 @@ MP4 (or WebM in browsers without MP4 recording) in 16:9 (720p, 1080p, 4K), 9:16 
 ## Use it
 Open the link above, or download `index.html` and double-click it. Works best in Chrome or Edge.
 
+1. Pick a size (Reel, YouTube, Square or Post) and how to start: **from text**, **from your clips**, or **edit it yourself**.
+2. Use the tool bar (Media, Text, Stickers, Backdrops, Music) to add things. Click anything on the timeline to change it. Extra settings are under **More options**.
+3. Press **Export**.
+
+It works on phones too: the tools move to a bottom bar and the panels slide up.
+
 ## Good to know
 - Export plays the video through in real time. Keep the tab open and visible while it runs.
 - Projects are saved in the browser you used. Clearing your browser data removes them.

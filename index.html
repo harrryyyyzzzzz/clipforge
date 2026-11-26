@@ -2,175 +2,265 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Clipforge Video Editor</title>
 <style>
 :root{--bg:#0e1014;--panel:#161920;--panel2:#1e222b;--line:#2a2f3a;--text:#e6e8ee;--muted:#8b93a7;--accent:#6c8cff;--vid:#3451c7;--txt:#c8580f;--stk:#b8327a;--pip:#7a3fc4;--aud:#24803a;--red:#ff4d4f}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
-body{display:grid;grid-template-rows:50px minmax(0,1fr) 290px;height:100vh;overflow:hidden}
-header{display:flex;align-items:center;gap:8px;padding:0 14px;background:var(--panel);border-bottom:1px solid var(--line)}
-header h1{font-size:15px;margin:0 auto 0 0;font-weight:650}
-header h1 i{color:var(--accent);font-style:normal}
-#saveState{color:var(--muted);font-size:11px;margin-right:6px}
-button,select,input,textarea{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+body{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:52px minmax(0,1fr) 230px;height:100vh;height:100dvh;overflow:hidden}
+body>*{min-width:0}
+button,select,input,textarea{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
 button{cursor:pointer;white-space:nowrap}
 button:hover{border-color:var(--accent)}
 button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
 button.magic{background:linear-gradient(90deg,#8a5cff,#ff5ca8);border:0;color:#fff;font-weight:600}
 button:disabled{opacity:.45;cursor:default}
-main{display:grid;grid-template-columns:250px minmax(0,1fr) 300px;min-height:0}
-.panel{background:var(--panel);overflow:auto;padding:12px;min-height:0}
-.panel h2{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:14px 0 8px;font-weight:600}
-.panel h2:first-child{margin-top:0}
-#binPanel{border-right:1px solid var(--line)}
-#inspector{border-left:1px solid var(--line)}
-#drop{border:1.5px dashed var(--line);border-radius:8px;padding:14px 10px;text-align:center;color:var(--muted);cursor:pointer}
+
+/* header */
+header{display:flex;align-items:center;gap:6px;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+.brand{background:none;border:0;font-weight:700;font-size:15px;padding:6px 8px;display:flex;gap:6px;align-items:center}
+.brand i{color:var(--accent);font-style:normal}
+.grow{flex:1}
+#saveState{color:var(--muted);font-size:11px;margin:0 6px}
+.icon{padding:6px 10px}
+
+/* main area */
+#app{display:grid;grid-template-columns:72px auto minmax(0,1fr) 300px;min-height:0}
+#rail{grid-column:1;grid-row:1}#panel{grid-column:2;grid-row:1}#stage{grid-column:3;grid-row:1}#inspector{grid-column:4;grid-row:1}
+#rail{display:flex;flex-direction:column;gap:4px;padding:8px 6px;background:var(--panel);border-right:1px solid var(--line)}
+.tool{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 2px;border:0;background:none;color:var(--muted);font-size:11px;border-radius:10px}
+.tool .ic{font-size:19px;line-height:1}
+.tool:hover{background:var(--panel2);color:var(--text)}
+.tool.on{background:var(--panel2);color:var(--text);box-shadow:inset 0 0 0 1px var(--accent)}
+.sheet{display:none;flex-direction:column;background:var(--panel);min-height:0}
+.sheet.open{display:flex}
+#panel{width:280px;border-right:1px solid var(--line)}
+#inspector{display:flex;flex-direction:column;width:300px;border-left:1px solid var(--line);background:var(--panel);min-height:0}
+.sheet-head{display:flex;align-items:center;gap:8px;padding:12px 14px 6px}
+.sheet-head b{flex:1;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.x{background:none;border:0;font-size:20px;line-height:1;padding:2px 8px;color:var(--muted)}
+.sheet-body{overflow:auto;padding:4px 14px 18px;flex:1}
+.pane{display:none}.pane.on{display:block}
+h4{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:18px 0 8px;font-weight:600}
+h4:first-child{margin-top:4px}
+.help{color:var(--muted)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{height:62px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:15px;padding:6px;text-align:center;overflow:hidden;white-space:normal;line-height:1.1}
+.tile small{display:block;font-size:11px;opacity:.8;margin-top:3px}
+.btn3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.btn3 button{padding:8px 4px;font-size:12px}
+#drop{border:1.5px dashed var(--line);border-radius:10px;padding:18px 10px;text-align:center;color:var(--muted);cursor:pointer}
 #drop:hover,#drop.over{border-color:var(--accent);color:var(--text)}
-.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.quick button{padding:6px 4px;font-size:12px}
-.stickers{display:grid;grid-template-columns:repeat(8,1fr);gap:2px}
-.stickers button{padding:3px 0;font-size:17px;background:none;border-color:transparent}
+#drop b{display:block;color:var(--text);font-size:14px;margin-bottom:2px}
+.stickers{display:grid;grid-template-columns:repeat(6,1fr);gap:2px}
+.stickers button{padding:6px 0;font-size:22px;background:none;border-color:transparent}
 .stickers button:hover{background:var(--panel2)}
-.media{display:flex;gap:6px;align-items:center;padding:5px;border-radius:6px;background:var(--panel2);margin-bottom:5px}
-.media .th{width:52px;height:32px;border-radius:4px;background:#000 center/cover no-repeat;flex:none;display:grid;place-items:center;font-size:14px;color:var(--muted)}
+.media{display:flex;gap:6px;align-items:center;padding:5px;border-radius:8px;background:var(--panel2);margin-bottom:5px}
+.media .th{width:52px;height:32px;border-radius:5px;background:#000 center/cover no-repeat;flex:none;display:grid;place-items:center;font-size:14px;color:var(--muted)}
 .media .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
 .media .nm small{display:block;color:var(--muted)}
-.media button{padding:2px 7px}
+.media button{padding:2px 8px}
+.media button[data-add]{background:var(--accent);border-color:var(--accent);color:#fff}
+
+/* preview */
 #stage{display:flex;flex-direction:column;padding:12px;gap:10px;min-height:0;min-width:0}
-#wrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
-#view{background:#000;border-radius:4px;box-shadow:0 6px 28px #000a;touch-action:none}
+#wrap{flex:1;min-height:0;min-width:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#view{background:#000;border-radius:6px;box-shadow:0 6px 28px #000a;touch-action:none;max-width:100%;max-height:100%}
 .transport{display:flex;align-items:center;justify-content:center;gap:6px}
-#time{font-variant-numeric:tabular-nums;color:var(--muted);min-width:130px;text-align:center}
-#playBtn{min-width:44px}
+#time{font-variant-numeric:tabular-nums;color:var(--muted);min-width:120px;text-align:center}
+#playBtn{min-width:52px;font-size:15px}
+
+/* inspector */
+.empty-insp{color:var(--muted);text-align:center;padding:40px 10px}
+.empty-insp .ic{font-size:30px;display:block;margin-bottom:8px}
+.field{margin-bottom:11px}
+.field>label{display:flex;justify-content:space-between;color:var(--muted);font-size:11px;margin-bottom:4px}
+.field>label b{color:var(--text);font-weight:500}
+.field input:not([type=checkbox]):not([type=radio]),.field textarea,.field select{width:100%}
+.field input[type=range]{padding:0}
+.field input[type=color]{height:32px;padding:2px}
+.field.chk label{display:flex;gap:8px;align-items:center;color:var(--text);font-size:13px;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:12px}
+.chips button{padding:4px 10px;font-size:12px;border-radius:14px}
+details.more{border-top:1px solid var(--line);margin-top:6px;padding-top:4px}
+details.more>summary{cursor:pointer;color:var(--accent);padding:8px 0;font-weight:600;list-style:none}
+details.more>summary::before{content:"＋ "}
+details.more[open]>summary::before{content:"－ "}
+.row{display:flex;gap:6px;margin-top:8px}.row>*{flex:1}
+
+/* timeline */
 .timeline{background:var(--panel);border-top:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
-.tl-bar{display:flex;gap:6px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);flex-wrap:wrap}
-.tl-bar .sp{flex:1}
+.tl-bar{display:flex;gap:6px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line)}
+.tl-bar .grow{flex:1}
 .tl-bar label{color:var(--muted);display:flex;align-items:center;gap:6px}
 .tl-body{flex:1;display:flex;min-height:0;overflow:auto}
-#labels{width:78px;flex:none;border-right:1px solid var(--line);position:sticky;left:0;background:var(--panel);z-index:30;align-self:flex-start}
+#labels{width:72px;flex:none;border-right:1px solid var(--line);position:sticky;left:0;background:var(--panel);z-index:30;align-self:flex-start}
 #labels div{display:flex;align-items:center;padding-left:10px;color:var(--muted);font-size:11px;border-bottom:1px solid var(--line)}
 #tl{position:relative;flex:1;overflow-x:auto;overflow-y:hidden;align-self:flex-start}
 #inner{position:relative;min-width:100%}
-#ruler{height:22px;position:relative;border-bottom:1px solid var(--line);cursor:ew-resize;background:var(--panel2);user-select:none}
+#ruler{height:22px;position:relative;border-bottom:1px solid var(--line);cursor:ew-resize;background:var(--panel2);user-select:none;touch-action:none}
 .tick{position:absolute;top:0;height:100%;border-left:1px solid var(--line);font-size:10px;color:var(--muted);padding:3px 0 0 3px;pointer-events:none}
 .track{position:relative;border-bottom:1px solid var(--line)}
 #tv{height:56px}
-.clip{position:absolute;top:5px;height:44px;border-radius:5px;overflow:hidden;cursor:grab;font-size:11px;padding:3px 9px;white-space:nowrap;color:#fff;border:2px solid transparent;background-size:auto 100%;background-repeat:repeat-x;user-select:none;touch-action:none}
+.clip{position:absolute;top:5px;height:44px;border-radius:6px;overflow:hidden;cursor:grab;font-size:11px;padding:3px 9px;white-space:nowrap;color:#fff;border:2px solid transparent;background-size:auto 100%;background-repeat:repeat-x;user-select:none;touch-action:none}
 .clip.o,.clip.a{height:32px;padding-top:4px}
 .clip.v{background-color:var(--vid)}.clip.o{background-color:var(--txt)}.clip.o.sticker{background-color:var(--stk)}.clip.o.media{background-color:var(--pip)}
 .clip.a{background-color:var(--aud);background-repeat:no-repeat}
 .clip.sel{border-color:#fff;box-shadow:0 0 0 1px #000;z-index:5}
 .clip span{background:#000a;padding:1px 5px;border-radius:3px;pointer-events:none;display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;position:relative;z-index:1}
-.clip .h{position:absolute;top:0;bottom:0;width:7px;cursor:ew-resize;z-index:3}
+.clip .h{position:absolute;top:0;bottom:0;width:8px;cursor:ew-resize;z-index:3}
 .clip .h.l{left:0}.clip .h.r{right:0}
 .clip.sel .h{background:#ffffff55}
 .clip .trm{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#fff8,#fff0);pointer-events:none}
 #playhead{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--red);pointer-events:none;z-index:20}
 #playhead::before{content:"";position:absolute;top:0;left:-5px;border:6px solid transparent;border-top-color:var(--red)}
-details{border-bottom:1px solid var(--line);padding:4px 0 6px;margin-bottom:6px}
-summary{cursor:pointer;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.07em;padding:4px 0 8px;font-weight:600}
-.field{margin-bottom:10px}
-.field>label{display:flex;justify-content:space-between;color:var(--muted);font-size:11px;margin-bottom:4px}
-.field>label b{color:var(--text);font-weight:500}
-.field input:not([type=checkbox]):not([type=radio]),.field textarea,.field select{width:100%}
-.field input[type=range]{padding:0}
-.field input[type=color]{height:30px;padding:2px}
-.field.chk label{display:flex;gap:8px;align-items:center;color:var(--text);font-size:13px;cursor:pointer}
-.chips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
-.chips button{padding:4px 9px;font-size:12px;border-radius:14px}
-.row{display:flex;gap:6px;margin-top:6px}.row>*{flex:1}
-.help{color:var(--muted)}.help ol{padding-left:18px;margin:0 0 14px}.help li{margin-bottom:6px}
-.help kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:0 5px;font:11px ui-monospace,monospace;color:var(--text)}
-.help table{border-collapse:collapse;width:100%}.help td{padding:3px 0}
+
+/* dialogs */
 #overlay{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
 #overlay.on{display:flex}
-#overlay .box{background:var(--panel);padding:20px 22px;border-radius:12px;width:min(100%,560px);max-height:92vh;overflow:auto;border:1px solid var(--line)}
-#overlay .box.wide{width:min(100%,680px)}
+#overlay .box{background:var(--panel);padding:20px 22px;border-radius:14px;width:min(100%,560px);max-height:92vh;overflow:auto;border:1px solid var(--line)}
+#overlay .box.wide{width:min(100%,700px)}
 #overlay h3{margin:0 0 12px}
 #overlay video{width:100%;max-height:50vh;border-radius:8px;background:#000;margin:10px 0}
 #overlay progress{width:100%;height:10px;margin:14px 0}
-.tabs{display:flex;gap:4px;margin-bottom:14px;border-bottom:1px solid var(--line)}
+#overlay details{margin:6px 0 10px}
+#overlay details>summary{cursor:pointer;color:var(--accent);padding:6px 0;font-weight:600}
+.tabs{display:flex;gap:4px;margin-bottom:14px;border-bottom:1px solid var(--line);overflow-x:auto}
 .tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;padding:8px 12px;color:var(--muted)}
 .tabs button.on{color:var(--text);border-bottom-color:var(--accent)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.bigpick{width:100%;padding:26px 10px;font-size:15px;border-style:dashed;margin:6px 0 10px}
+.start h2{font-size:22px;margin:2px 0 4px}
+.fmt{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 16px}
+.fmt button{display:flex;align-items:center;gap:10px;text-align:left;padding:8px 12px}
+.fmt .shape{display:inline-block;border:2px solid currentColor;border-radius:3px;flex:none}
+.fmt button.on{border-color:var(--accent);background:#6c8cff22}
+.fmt small{color:var(--muted)}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.card{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:16px;border-radius:12px;text-align:left;white-space:normal}
+.card .ic{font-size:26px}.card b{font-size:15px;color:var(--text)}.card span{color:var(--muted);font-size:12px}
+.card .txt{display:flex;flex-direction:column;gap:3px}
+.card.hero{background:linear-gradient(135deg,#8a5cff33,#ff5ca833);border-color:#8a5cff88}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--red);margin-right:6px;animation:bl 1s infinite}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid var(--muted);border-top-color:var(--accent);border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-right:8px}
 @keyframes bl{50%{opacity:.2}}@keyframes sp{to{transform:rotate(360deg)}}
-#toast{position:fixed;left:50%;bottom:310px;transform:translateX(-50%);background:#000d;padding:8px 14px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60}
+.help ol{padding-left:18px}.help li{margin-bottom:6px}
+.help kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:0 5px;font:11px ui-monospace,monospace;color:var(--text)}
+.help table{border-collapse:collapse;width:100%}.help td{padding:3px 0}
+#toast{position:fixed;left:50%;top:64px;transform:translateX(-50%);background:#000d;padding:8px 14px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60;max-width:90vw;text-align:center}
 #toast.on{opacity:1}
 #pool{position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;overflow:hidden;pointer-events:none}
-@media (max-width:900px){
-  body{grid-template-rows:auto auto 300px;height:auto;min-height:100vh;overflow:auto}
-  header{flex-wrap:wrap;padding:8px 16px}
-  main{grid-template-columns:1fr}
-  #binPanel,#inspector{border:0;border-bottom:1px solid var(--line)}
-  #wrap{height:56vw}
+#tabbar{display:none}
+
+/* phones & small tablets */
+@media (max-width:860px){
+  body{grid-template-rows:50px minmax(0,1fr) 170px calc(60px + env(safe-area-inset-bottom))}
+  header{padding:0 8px;gap:4px}
+  .lbl,.hide-m{display:none!important}
+  #app{grid-template-columns:1fr}
+  #stage{grid-column:1}
+  #rail{display:none}
+  .sheet,#panel,#inspector{display:none;position:fixed;left:0;right:0;bottom:calc(60px + env(safe-area-inset-bottom));width:auto;max-height:52vh;z-index:40;border:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -10px 30px #000b}
+  .sheet.open,#panel.open,#inspector.open{display:flex}
+  #stage{padding:8px;gap:6px}
+  .tl-bar{padding:4px 8px}
+  .tl-bar label input{width:80px}
+  #labels{width:54px}#labels div{padding-left:6px;font-size:10px}
+  #tabbar{display:flex;justify-content:space-around;background:var(--panel);border-top:1px solid var(--line);padding:2px 2px env(safe-area-inset-bottom)}
+  #tabbar .tool{flex:1;padding:7px 0}
+  #tabbar .tool.on{box-shadow:inset 0 2px 0 var(--accent)}
+  #toast{top:58px}
   .grid2{grid-template-columns:1fr}
+  .cards{grid-template-columns:1fr}
+  .card{flex-direction:row;align-items:center;padding:12px}
+  .card .txt{display:flex;flex-direction:column;gap:2px}
 }
 </style>
 </head>
 <body>
 <header>
-  <h1><i>▶</i> Clipforge</h1>
-  <span id="saveState"></span>
-  <button class="magic" id="genBtn">✨ Generate video</button>
-  <button id="newBtn" title="Start a new project">New</button>
-  <select id="aspect" title="Video size"></select>
-  <button id="exportBtn" class="primary">⬇ Export</button>
+  <button class="brand" id="homeBtn" title="Home — start a new video"><i>▶</i><span class="lbl">Clipforge</span></button>
+  <select id="aspect" class="hide-m" title="Video size"></select>
+  <span id="saveState" class="hide-m"></span>
+  <span class="grow"></span>
+  <button class="icon" id="undoBtn" title="Undo (⌘Z)">↶</button>
+  <button class="icon" id="redoBtn" title="Redo (⇧⌘Z)">↷</button>
+  <button class="icon hide-m" id="helpBtn" title="Help & shortcuts">?</button>
+  <button class="magic hide-m" id="genBtn">✨ Generate</button>
+  <button id="exportBtn" class="primary">⬇ <span class="lbl">Export</span></button>
 </header>
 
-<main>
-  <section class="panel" id="binPanel">
-    <h2>Import</h2>
-    <div id="drop">Drop videos, photos or music<br>or <u>click to browse</u></div>
-    <input type="file" id="file" multiple accept="video/*,image/*,audio/*" hidden>
-    <h2>Record</h2>
-    <div class="quick">
-      <button data-rec="cam">🎥 Camera</button>
-      <button data-rec="screen">🖥 Screen</button>
-      <button data-rec="mic">🎙 Voice</button>
+<div id="app">
+  <nav id="rail">
+    <button class="tool" data-tool="media"><span class="ic">📁</span>Media</button>
+    <button class="tool" data-tool="text"><span class="ic">🅣</span>Text</button>
+    <button class="tool" data-tool="stickers"><span class="ic">😀</span>Stickers</button>
+    <button class="tool" data-tool="bg"><span class="ic">🎨</span>Backdrops</button>
+    <button class="tool" data-tool="music"><span class="ic">🎵</span>Music</button>
+  </nav>
+
+  <aside id="panel" class="sheet">
+    <div class="sheet-head"><b id="panelTitle">Media</b><button class="x" id="panelClose" title="Close">×</button></div>
+    <div class="sheet-body">
+      <div class="pane" data-pane="media">
+        <div id="drop"><b>＋ Add photos, videos or music</b>drop files here or click to browse</div>
+        <input type="file" id="file" multiple accept="video/*,image/*,audio/*" hidden>
+        <h4>Record</h4>
+        <div class="btn3">
+          <button data-rec="cam">🎥 Camera</button>
+          <button data-rec="screen">🖥 Screen</button>
+          <button data-rec="mic">🎙 Voice</button>
+        </div>
+        <h4>Your library</h4>
+        <div id="bin"></div>
+      </div>
+      <div class="pane" data-pane="text">
+        <p class="help" style="margin-top:0">Tap a style to add it. You can drag it on the preview.</p>
+        <div class="tiles" id="textTiles"></div>
+      </div>
+      <div class="pane" data-pane="stickers">
+        <div class="stickers" id="stickers"></div>
+      </div>
+      <div class="pane" data-pane="bg">
+        <p class="help" style="margin-top:0">Moving backgrounds for intros, titles and quotes.</p>
+        <div class="tiles" id="bgTiles"></div>
+      </div>
+      <div class="pane" data-pane="music">
+        <h4>Make a soundtrack</h4>
+        <p class="help" style="margin-top:0">Original, royalty-free music, made to fit your video.</p>
+        <div class="tiles" id="moodTiles"></div>
+        <h4>Your audio</h4>
+        <div id="audioBin"></div>
+        <div class="row"><button data-rec="mic">🎙 Record a voiceover</button></div>
+      </div>
     </div>
-    <h2>Text</h2>
-    <div class="quick">
-      <button data-text="Title">Title</button>
-      <button data-text="Subtitle">Caption</button>
-      <button data-text="Lower third">Lower 3rd</button>
-      <button data-text="Neon">Neon</button>
-      <button data-text="Outline">Outline</button>
-      <button data-text="Quote">Quote</button>
-    </div>
-    <h2>Backgrounds</h2>
-    <div class="quick" id="bgBtns"></div>
-    <h2>Stickers</h2>
-    <div class="stickers" id="stickers"></div>
-    <h2>Library</h2>
-    <div id="bin"></div>
-  </section>
+  </aside>
 
   <section id="stage">
     <div id="wrap"><canvas id="view" width="1920" height="1080"></canvas></div>
     <div class="transport">
       <button id="toStart" title="Go to start (Home)">⏮</button>
-      <button id="prevF" title="Back one frame (←)">◀︎</button>
+      <button id="prevF" class="hide-m" title="Back one frame (←)">◀︎</button>
       <button id="playBtn" class="primary" title="Play / pause (Space)">▶</button>
-      <button id="nextF" title="Forward one frame (→)">▶︎</button>
-      <button id="toEnd" title="Go to end (End)">⏭</button>
+      <button id="nextF" class="hide-m" title="Forward one frame (→)">▶︎</button>
+      <button id="toEnd" class="hide-m" title="Go to end (End)">⏭</button>
       <span id="time">0:00.0 / 0:00.0</span>
     </div>
   </section>
 
-  <section class="panel" id="inspector"></section>
-</main>
+  <aside id="inspector">
+    <div class="sheet-head"><b id="inspTitle">Edit</b><button class="x" id="inspClose" title="Close">×</button></div>
+    <div class="sheet-body" id="inspBody"></div>
+  </aside>
+</div>
 
 <section class="timeline">
   <div class="tl-bar">
-    <button id="splitBtn" title="Split at playhead (S)">✂ Split</button>
-    <button id="dupBtn" title="Duplicate (⌘D)">⧉ Duplicate</button>
-    <button id="delBtn" title="Delete (Delete)">🗑 Delete</button>
-    <button id="undoBtn" title="Undo (⌘Z)">↶ Undo</button>
-    <button id="redoBtn" title="Redo (⇧⌘Z)">↷ Redo</button>
-    <span class="sp"></span>
-    <label>Zoom <input type="range" id="zoom" min="8" max="200" value="40"></label>
+    <button id="splitBtn" title="Split at the red line (S)">✂ <span class="lbl">Split</span></button>
+    <button id="dupBtn" title="Duplicate (⌘D)">⧉ <span class="lbl">Copy</span></button>
+    <button id="delBtn" title="Delete (Delete)">🗑 <span class="lbl">Delete</span></button>
+    <span class="grow"></span>
+    <label>🔍 <input type="range" id="zoom" min="8" max="200" value="40"></label>
   </div>
   <div class="tl-body">
     <div id="labels"></div>
@@ -185,6 +275,15 @@ summary{cursor:pointer;color:var(--muted);font-size:11px;text-transform:uppercas
     </div>
   </div>
 </section>
+
+<nav id="tabbar">
+  <button class="tool" data-tool="media"><span class="ic">📁</span>Media</button>
+  <button class="tool" data-tool="text"><span class="ic">🅣</span>Text</button>
+  <button class="tool" data-tool="stickers"><span class="ic">😀</span>Stickers</button>
+  <button class="tool" data-tool="bg"><span class="ic">🎨</span>Backdrops</button>
+  <button class="tool" data-tool="music"><span class="ic">🎵</span>Music</button>
+  <button class="tool" id="genTab"><span class="ic">✨</span>Create</button>
+</nav>
 
 <div id="overlay"><div class="box" id="ovBox"></div></div>
 <div id="toast"></div>
@@ -357,7 +456,7 @@ function addMediaBlob(blob, name, type, opts = {}) {
   S.media.push(m); renderBin();
   if (!opts.noSave) DB.put('media', { id, type, name, blob }).catch(() => toast('Could not save this file for next time (browser storage full?)'));
   return new Promise((resolve, reject) => {
-    const ready = () => { renderBin(); renderTL(); if (!S.playing) draw(); if (opts.autoAdd) addToTimeline(m); resolve(m); };
+    const ready = () => { renderBin(); renderTL(); if (!S.playing) draw(); if (opts.autoAdd) addToTimeline(m); if ($('#ovBox [data-needs-media]')) openGenerator('montage'); const mc = $('#mCount'); if (mc) mc.textContent = visualMedia().length; resolve(m); };
     const fail = () => { toast('This browser cannot open ' + name); reject(); };
     if (type === 'image') {
       const img = new Image();
@@ -679,10 +778,11 @@ function draw() {
   }
   if (!S.clips.length && !S.overlays.length) {
     ctx.fillStyle = '#5b6274'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = `500 ${H / 22}px system-ui, sans-serif`;
-    ctx.fillText('Import media, or press ✨ Generate video', W / 2, H / 2 - H / 30);
-    ctx.font = `400 ${H / 34}px system-ui, sans-serif`;
-    ctx.fillText('to make one from text or your clips', W / 2, H / 2 + H / 30);
+    const u = Math.min(W, H);
+    ctx.font = `500 ${u / 18}px system-ui, sans-serif`;
+    ctx.fillText('Add photos & videos', W / 2, H / 2 - u / 22);
+    ctx.font = `400 ${u / 28}px system-ui, sans-serif`;
+    ctx.fillText('or press ✨ to make a video for you', W / 2, H / 2 + u / 22);
   }
   ctx.restore();
 }
@@ -699,10 +799,14 @@ function wrapLines(x, text, maxW) {
   return out;
 }
 function paintText(x, o, lt, reveal) {
-  const k = H / 1080, fs = o.size * k, lh = fs * 1.2;
-  x.font = `${o.italic ? 'italic ' : ''}${o.bold ? 700 : 400} ${fs}px ${o.font}`;
-  x.textBaseline = 'middle'; x.textAlign = 'left';
-  const lines = wrapLines(x, o.text, o.wrap / 100 * W), widths = lines.map(l => x.measureText(l).width);
+  const k = Math.min(W, H) / 1080, maxW = o.wrap / 100 * W;
+  let fs = o.size * k;
+  const setFont = () => { x.font = `${o.italic ? 'italic ' : ''}${o.bold ? 700 : 400} ${fs}px ${o.font}`; };
+  setFont(); x.textBaseline = 'middle'; x.textAlign = 'left';
+  let lines = wrapLines(x, o.text, maxW), widths = lines.map(l => x.measureText(l).width);
+  const widest = Math.max(1, ...widths);
+  if (widest > maxW) { fs *= maxW / widest; setFont(); lines = wrapLines(x, o.text, maxW); widths = lines.map(l => x.measureText(l).width); } // shrink words too long to fit
+  const lh = fs * 1.2;
   const w = Math.max(1, ...widths), h = lines.length * lh, top = -(lines.length - 1) * lh / 2;
   const pad = fs * .4;
   if (o.bg) {
@@ -728,7 +832,7 @@ function paintText(x, o, lt, reveal) {
   return { w: w + (o.bg ? pad * 2 : 0), h: h + (o.bg ? pad * .8 : 0) };
 }
 function drawOverlay(o, t, x = ctx) {
-  const lt = t - o.start, A = Math.min(.5, o.dur / 3), k = H / 1080;
+  const lt = t - o.start, A = Math.min(.5, o.dur / 3), k = Math.min(W, H) / 1080;
   const pin = clamp(lt / A, 0, 1), pout = clamp((o.dur - lt) / A, 0, 1), ei = easeOut(pin), eo = easeOut(pout);
   let a = o.opacity, dx = 0, dy = 0, sc = 1, rot = o.rot * Math.PI / 180, reveal = 1, blur = 0;
   switch (o.animIn) {
@@ -928,13 +1032,15 @@ function addSticker(e) {
   const o = newOverlay('sticker', { emoji: e, x: 50 + (Math.random() - .5) * 40, y: 40 + (Math.random() - .5) * 30, loop: 'float' });
   S.overlays.push(o); S.sel = { k: 'o', id: o.id }; renderTL(); renderInspector(); seek(Math.max(S.t, o.start + .5));
 }
+const BG_PAL = { aurora: ['#6c3bd1', '#00d4ff'], gradient: ['#ff0054', '#ff8c00'], particles: ['#1b1f5b', '#ffbe0b'], waves: ['#023e8a', '#48cae4'], synthwave: ['#3a0ca3', '#ff3cac'], bokeh: ['#5a2a00', '#ffb347'], solid: ['#1b1f3b', '#6c3bd1'] };
 function addBg(style) {
   commit();
-  const pal = { aurora: ['#6c3bd1', '#00d4ff'], gradient: ['#ff0054', '#ff8c00'], particles: ['#1b1f5b', '#ffbe0b'], waves: ['#023e8a', '#48cae4'], synthwave: ['#3a0ca3', '#ff3cac'], bokeh: ['#5a2a00', '#ffb347'], solid: ['#1b1f3b', '#6c3bd1'] }[style];
+  const pal = BG_PAL[style];
   const c = newClip('bg', { bgStyle: style, color: pal[0], color2: pal[1], out: 4 });
   S.clips.push(c); S.sel = { k: 'v', id: c.id }; renderTL(); renderInspector(); seek(c.start + .1);
-  toast('Background added — put Text on top of it');
+  toast('Backdrop added — now add Text on top');
 }
+
 function normalize(k, o) {
   if (k === 'v') {
     if (o.kind === 'video') { const d = media(o.mid)?.duration || o.out; o.in = clamp(o.in, 0, d - 0.1); o.out = clamp(o.out, o.in + 0.1, d); o.speed = clamp(o.speed, 0.1, 8); }
@@ -946,21 +1052,19 @@ function normalize(k, o) {
   } else { const d = media(o.mid)?.duration || o.out; o.start = Math.max(0, o.start); o.in = clamp(o.in, 0, d - 0.1); o.out = clamp(o.out, o.in + 0.1, d); }
 }
 function clearTimeline() { ELS.forEach(r => r.el.pause()); S.clips = []; S.overlays = []; S.audios = []; S.sel = null; S.t = 0; }
-async function newProject() {
-  if ((S.clips.length || S.overlays.length || S.media.length) && !confirm('Start a new project? This clears the timeline and your library.')) return;
-  pause(); clearTimeline(); S.media = []; ELS.clear(); HIST.past = []; HIST.future = [];
-  try { await DB.clear('media'); await DB.clear('kv'); } catch (e) {}
-  renderAll();
-}
 
 /* ================= UI: library ================= */
-function renderBin() {
-  $('#bin').innerHTML = S.media.map(m => `<div class="media">
+function mediaRow(m) {
+  return `<div class="media">
     <div class="th" style="${m.thumb ? `background-image:url(${m.thumb})` : ''};${m.type === 'audio' ? 'background-size:100% 100%;background-color:#173d22' : ''}">${m.thumb ? '' : m.type === 'audio' ? '♪' : '…'}</div>
     <div class="nm" title="${esc(m.name)}">${esc(m.name)}<small>${m.type}${m.type !== 'image' && m.duration ? ' · ' + fmt(m.duration) : ''}</small></div>
-    <button data-add="${m.id}" title="Add to timeline">＋</button>
+    <button data-add="${m.id}" title="Add to video">＋</button>
     ${m.type !== 'audio' ? `<button data-pip="${m.id}" title="Add on top (picture-in-picture)">⧉</button>` : ''}
-    <button data-rm="${m.id}" title="Remove from library">×</button></div>`).join('') || '<p class="help">Nothing imported yet.</p>';
+    <button data-rm="${m.id}" title="Remove from library">×</button></div>`;
+}
+function renderBin() {
+  $('#bin').innerHTML = S.media.map(mediaRow).join('') || '<p class="help">Nothing here yet. Add files above, or record something.</p>';
+  $('#audioBin').innerHTML = S.media.filter(m => m.type === 'audio').map(mediaRow).join('') || '<p class="help">No music or voiceovers yet.</p>';
 }
 
 /* ================= UI: timeline ================= */
@@ -1103,36 +1207,62 @@ cv.addEventListener('pointerdown', e => {
 });
 cv.addEventListener('dblclick', () => { const ta = $('#inspector textarea'); if (ta) { ta.focus(); ta.select(); } });
 
-/* ================= UI: inspector ================= */
-const FILTERS = [['preset', 'Look preset', 'select', { options: LOOK_NAMES }], ['b', 'Brightness', 'range', { min: 0, max: 200, u: '%' }], ['c', 'Contrast', 'range', { min: 0, max: 200, u: '%' }], ['s', 'Saturation', 'range', { min: 0, max: 300, u: '%' }],
-  ['g', 'Black & white', 'range', { min: 0, max: 100, u: '%' }], ['sepia', 'Sepia / warmth', 'range', { min: 0, max: 100, u: '%' }], ['hue', 'Hue shift', 'range', { min: -180, max: 180, u: '°' }], ['blur', 'Blur', 'range', { min: 0, max: 10, step: .5 }],
+/* ================= UI: inspector (simple first, "More options" for the rest) ================= */
+const FIL = [['b', 'Brightness', 'range', { min: 0, max: 200, u: '%' }], ['c', 'Contrast', 'range', { min: 0, max: 200, u: '%' }], ['s', 'Saturation', 'range', { min: 0, max: 300, u: '%' }],
+  ['g', 'Black & white', 'range', { min: 0, max: 100, u: '%' }], ['sepia', 'Warmth (sepia)', 'range', { min: 0, max: 100, u: '%' }], ['hue', 'Hue shift', 'range', { min: -180, max: 180, u: '°' }], ['blur', 'Blur', 'range', { min: 0, max: 10, step: .5 }],
   ['vig', 'Vignette', 'range', { min: 0, max: 1, step: .05 }], ['grain', 'Film grain', 'range', { min: 0, max: 1, step: .05 }], ['bars', 'Cinematic bars', 'checkbox']];
-const FRAMING = [['fit', 'Framing', 'select', { options: [['contain', 'Fit whole frame (bars)'], ['cover', 'Fill frame (crop)']] }], ['motion', 'Camera motion', 'select', { options: MOTIONS }],
+const LOOK = ['preset', 'Look', 'select', { options: LOOK_NAMES }];
+const MOTION = ['motion', 'Camera motion', 'select', { options: MOTIONS }];
+const FRAMING = [['fit', 'Framing', 'select', { options: [['contain', 'Fit whole frame (bars)'], ['cover', 'Fill frame (crop)']] }],
   ['zoom', 'Zoom / crop', 'range', { min: 1, max: 3, step: .05, u: '×' }], ['panx', 'Move left ↔ right', 'range', { min: -50, max: 50, u: '%' }], ['pany', 'Move up ↕ down', 'range', { min: -50, max: 50, u: '%' }], ['flip', 'Mirror (flip)', 'checkbox']];
 const FADE = ['fade', 'Fade from/to black', 'range', { min: 0, max: 2, step: 0.1, u: 's' }];
-const TRANS = [['trType', 'Transition into this clip', 'select', { options: TRANSITIONS }], ['trDur', 'Transition length', 'range', { min: .1, max: 2, step: .1, u: 's' }]];
+const TRTYPE = ['trType', 'Transition in', 'select', { options: TRANSITIONS }];
+const TRDUR = ['trDur', 'Transition length', 'range', { min: .1, max: 2, step: .1, u: 's' }];
 const POS = [['x', 'Left ↔ right', 'range', { min: 0, max: 100, u: '%' }], ['y', 'Top ↕ bottom', 'range', { min: 0, max: 100, u: '%' }], ['rot', 'Rotation', 'range', { min: -180, max: 180, u: '°' }], ['opacity', 'Opacity', 'range', { min: 0, max: 1, step: .05 }]];
 const TIMING = [['start', 'Starts at (s)', 'number', { min: 0, step: 0.1 }], ['dur', 'Duration (s)', 'number', { min: 0.1, step: 0.1 }]];
-const ANIM = [['animIn', 'Animation in', 'select', { options: ANIM_IN }], ['animOut', 'Animation out', 'select', { options: ANIM_OUT }], ['loop', 'While on screen', 'select', { options: LOOPS }]];
+const AIN = ['animIn', 'Animation', 'select', { options: ANIM_IN }];
+const AOUT = ['animOut', 'Exit animation', 'select', { options: ANIM_OUT }];
+const LOOP = ['loop', 'While on screen', 'select', { options: LOOPS }];
 function specFor(k, o) {
   if (k === 'o') {
-    if (o.type === 'text') return [['Text', ['chips', 'Style presets'], ['text', 'Text', 'textarea'], ['font', 'Font', 'select', { options: FONTS }], ['size', 'Size', 'range', { min: 16, max: 320, u: 'px' }], ['color', 'Color', 'color'], ['bold', 'Bold', 'checkbox'], ['italic', 'Italic', 'checkbox']],
-      ['Style', ['stroke', 'Outline', 'range', { min: 0, max: 30, u: 'px' }], ['strokeColor', 'Outline color', 'color'], ['shadow', 'Drop shadow', 'checkbox'], ['glow', 'Neon glow', 'checkbox'], ['bg', 'Background box', 'checkbox'], ['bgColor', 'Box color', 'color'], ['wrap', 'Max width', 'range', { min: 10, max: 100, u: '%' }]],
-      ['Timing', ...TIMING], ['Animation', ...ANIM], ['Position', ...POS]];
-    if (o.type === 'sticker') return [['Sticker', ['emoji', 'Emoji or text', 'text'], ['size', 'Size', 'range', { min: 30, max: 700, u: 'px' }]], ['Timing', ...TIMING], ['Animation', ...ANIM], ['Position', ...POS]];
+    if (o.type === 'text') return {
+      basic: [['chips'], ['text', 'Text', 'textarea'], ['font', 'Font', 'select', { options: FONTS }], ['size', 'Size', 'range', { min: 16, max: 320, u: 'px' }], ['color', 'Color', 'color'], AIN],
+      more: [['Style', ['bold', 'Bold', 'checkbox'], ['italic', 'Italic', 'checkbox'], ['stroke', 'Outline', 'range', { min: 0, max: 30, u: 'px' }], ['strokeColor', 'Outline color', 'color'], ['shadow', 'Drop shadow', 'checkbox'], ['glow', 'Neon glow', 'checkbox'], ['bg', 'Background box', 'checkbox'], ['bgColor', 'Box color', 'color'], ['wrap', 'Max width', 'range', { min: 10, max: 100, u: '%' }]],
+        ['Timing', ...TIMING], ['Motion', AOUT, LOOP], ['Position', ...POS]]
+    };
+    if (o.type === 'sticker') return {
+      basic: [['emoji', 'Emoji or text', 'text'], ['size', 'Size', 'range', { min: 30, max: 700, u: 'px' }], AIN, LOOP],
+      more: [['Timing', ...TIMING], ['Position', ...POS], ['Exit', AOUT]]
+    };
     const m = media(o.mid), isV = m && m.type === 'video';
-    return [['Picture-in-picture', ['size', 'Size (% of width)', 'range', { min: 5, max: 100, u: '%' }], ['shape', 'Shape', 'select', { options: [['rounded', 'Rounded'], ['rect', 'Rectangle'], ['circle', 'Circle']] }], ['border', 'Border', 'range', { min: 0, max: 30, u: 'px' }], ['borderColor', 'Border color', 'color'],
-      ...(isV ? [['in', 'Video starts from (s)', 'number', { min: 0, max: m.duration, step: .1 }], ['volume', 'Volume', 'range', { min: 0, max: 2, step: .05, u: '×' }]] : [])],
-      ['Timing', ...TIMING], ['Animation', ...ANIM], ['Position', ...POS]];
+    return {
+      basic: [['size', 'Size', 'range', { min: 5, max: 100, u: '%' }], ['shape', 'Shape', 'select', { options: [['rounded', 'Rounded'], ['rect', 'Rectangle'], ['circle', 'Circle']] }], AIN],
+      more: [isV ? ['Video', ['in', 'Video starts from (s)', 'number', { min: 0, max: m.duration, step: .1 }], ['volume', 'Volume', 'range', { min: 0, max: 2, step: .05, u: '×' }]] : [],
+        ['Border', ['border', 'Border', 'range', { min: 0, max: 30, u: 'px' }], ['borderColor', 'Border color', 'color']], ['Timing', ...TIMING], ['Position', ...POS], ['Motion', AOUT, LOOP]]
+    };
   }
-  if (k === 'a') { const d = media(o.mid)?.duration || 0; return [['Audio', ['start', 'Starts at (s)', 'number', { min: 0, step: 0.1 }], ['in', 'Trim start (s)', 'number', { min: 0, max: d, step: 0.1 }], ['out', 'Trim end (s)', 'number', { min: 0, max: d, step: 0.1 }],
-    ['volume', 'Volume', 'range', { min: 0, max: 2, step: 0.05, u: '×' }], ['fi', 'Fade in', 'range', { min: 0, max: 5, step: 0.1, u: 's' }], ['fo', 'Fade out', 'range', { min: 0, max: 5, step: 0.1, u: 's' }]]]; }
-  const first = S.clips[0] === o, tr = first ? [] : [['Transition', ...TRANS]];
-  if (o.kind === 'bg') return [['Background', ['bgStyle', 'Style', 'select', { options: BG_STYLES }], ['color', 'Color 1', 'color'], ['color2', 'Color 2', 'color'], ['out', 'Duration (s)', 'number', { min: 0.1, step: 0.1 }], FADE], ...tr];
-  if (o.kind === 'image') return [['Photo', ['out', 'Duration (s)', 'number', { min: 0.1, step: 0.1 }], FADE], ...tr, ['Look', ...FILTERS], ['Framing & motion', ...FRAMING]];
+  if (k === 'a') {
+    const d = media(o.mid)?.duration || 0;
+    return {
+      basic: [['volume', 'Volume', 'range', { min: 0, max: 2, step: 0.05, u: '×' }], ['fi', 'Fade in', 'range', { min: 0, max: 5, step: 0.1, u: 's' }], ['fo', 'Fade out', 'range', { min: 0, max: 5, step: 0.1, u: 's' }]],
+      more: [['Timing', ['start', 'Starts at (s)', 'number', { min: 0, step: 0.1 }], ['in', 'Trim start (s)', 'number', { min: 0, max: d, step: 0.1 }], ['out', 'Trim end (s)', 'number', { min: 0, max: d, step: 0.1 }]]]
+    };
+  }
+  const first = S.clips[0] === o, tr = first ? [] : [TRTYPE], trd = first ? [] : [TRDUR];
+  if (o.kind === 'bg') return {
+    basic: [['bgStyle', 'Style', 'select', { options: BG_STYLES }], ['color', 'Color 1', 'color'], ['color2', 'Color 2', 'color'], ['out', 'Duration (s)', 'number', { min: 0.1, step: 0.1 }], ...tr],
+    more: [['Fades', FADE, ...trd]]
+  };
+  if (o.kind === 'image') return {
+    basic: [['out', 'Duration (s)', 'number', { min: 0.1, step: 0.1 }], LOOK, MOTION, ...tr],
+    more: [['Fine-tune the look', ...FIL], ['Framing', ...FRAMING], ['Fades', FADE, ...trd]]
+  };
   const d = media(o.mid)?.duration || o.out;
-  return [['Video', ['in', 'Trim start (s)', 'number', { min: 0, max: d, step: 0.1 }], ['out', 'Trim end (s)', 'number', { min: 0, max: d, step: 0.1 }],
-    ['speed', 'Speed', 'range', { min: 0.25, max: 4, step: 0.05, u: '×' }], ['volume', 'Volume', 'range', { min: 0, max: 2, step: 0.05, u: '×' }], FADE], ...tr, ['Look', ...FILTERS], ['Framing & motion', ...FRAMING]];
+  return {
+    basic: [['in', 'Trim start (s)', 'number', { min: 0, max: d, step: 0.1 }], ['out', 'Trim end (s)', 'number', { min: 0, max: d, step: 0.1 }],
+      ['speed', 'Speed', 'range', { min: 0.25, max: 4, step: 0.05, u: '×' }], ['volume', 'Volume', 'range', { min: 0, max: 2, step: 0.05, u: '×' }], LOOK, ...tr],
+    more: [['Fine-tune the look', ...FIL], ['Framing & motion', MOTION, ...FRAMING], ['Fades', FADE, ...trd]]
+  };
 }
 const fmtv = (v, u) => (u === '%' || u === 'px' || u === '°' ? Math.round(v) : (+v).toFixed(2).replace(/\.?0+$/, '')) + (u || '');
 function fieldHTML(o, [k, l, t, p = {}]) {
@@ -1145,33 +1275,25 @@ function fieldHTML(o, [k, l, t, p = {}]) {
   const val = t === 'number' ? Math.round(v * 100) / 100 : v;
   return `<div class="field"><label>${l}</label><input type="${t}" data-k="${k}" ${p.min != null ? `min="${p.min}"` : ''} ${p.max != null ? `max="${Math.round(p.max * 100) / 100}"` : ''} ${t === 'number' ? `step="${p.step || 'any'}"` : ''} value="${esc(val)}"></div>`;
 }
-const closedSections = new Set();
-const HELP = `<h2>How to make a video</h2><div class="help"><ol>
-  <li>Fastest: press <b>✨ Generate video</b> to make one from a few lines of text or from your clips.</li>
-  <li>Or <b>import</b> clips, photos and music on the left (or record your camera, screen or voice), then press <b>＋</b>.</li>
-  <li>Drag clips to reorder. Drag the <b>edges</b> to trim. Press <kbd>S</kbd> to split.</li>
-  <li>Click a clip to add <b>transitions</b>, <b>looks</b>, camera motion, speed and more here.</li>
-  <li>Add <b>text</b>, <b>stickers</b> and <b>backgrounds</b>. Drag text and stickers right on the preview.</li>
-  <li>Pick a size at the top, then <b>Export</b>. Your project saves itself in this browser.</li></ol>
-  <h2>Shortcuts</h2><table>
-  <tr><td><kbd>Space</kbd></td><td>Play / pause</td></tr><tr><td><kbd>S</kbd></td><td>Split</td></tr>
-  <tr><td><kbd>Delete</kbd></td><td>Delete clip</td></tr><tr><td><kbd>⌘D</kbd></td><td>Duplicate</td></tr>
-  <tr><td><kbd>⌘Z</kbd> / <kbd>⇧⌘Z</kbd></td><td>Undo / redo</td></tr><tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Step a frame (⇧ = 1s)</td></tr>
-  <tr><td><kbd>Home</kbd> / <kbd>End</kbd></td><td>Start / end</td></tr></table></div>`;
+let moreOpen = false;
 function renderInspector() {
-  const o = selected(), I = $('#inspector');
-  if (!o) { I.innerHTML = HELP; return; }
+  const o = selected(), B = $('#inspBody');
+  $('#inspector').classList.toggle('open', !!o);
+  if (!o) { $('#inspTitle').textContent = 'Edit'; B.innerHTML = `<div class="empty-insp"><span class="ic">👆</span>Click a clip on the timeline, or text on the preview, to edit it.</div>`; return; }
+  if (mobile() && tool) setTool(null);
   const k = S.sel.k, m = o.mid && media(o.mid);
-  const title = k === 'o' ? { text: 'Text', sticker: 'Sticker', media: 'Overlay — ' + (m?.name || '') }[o.type] : k === 'a' ? 'Audio — ' + (m?.name || '') : o.kind === 'bg' ? 'Animated background' : (o.kind === 'image' ? 'Photo — ' : 'Video — ') + (m?.name || '');
-  let html = `<h2 title="${esc(title)}" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(title)}</h2>`;
-  for (const [sec, ...fields] of specFor(k, o)) html += `<details data-sec="${esc(sec)}" ${closedSections.has(sec) ? '' : 'open'}><summary>${esc(sec)}</summary>${fields.map(f => fieldHTML(o, f)).join('')}</details>`;
+  $('#inspTitle').textContent = k === 'o' ? { text: 'Text', sticker: 'Sticker', media: 'Overlay' }[o.type] : k === 'a' ? '♪ ' + (m?.name || 'Audio') : o.kind === 'bg' ? 'Backdrop' : (m?.name || 'Clip');
+  const { basic, more } = specFor(k, o);
+  let html = basic.map(f => fieldHTML(o, f)).join('');
+  const groups = more.filter(g => g.length > 1);
+  const extra = (k === 'v' && o.kind !== 'bg' ? '<div class="row"><button data-act="lookAll">Use this look on all clips</button></div>' : '') +
+    (k === 'v' && S.clips[0] !== o ? '<div class="row"><button data-act="trAll">Use this transition everywhere</button></div>' : '');
+  if (groups.length) html += `<details class="more" ${moreOpen ? 'open' : ''}><summary>More options</summary>${groups.map(([sec, ...f]) => `<h4>${esc(sec)}</h4>` + f.map(x => fieldHTML(o, x)).join('')).join('')}${extra}</details>`;
   html += `<div class="row"><button data-act="split">✂ Split</button><button data-act="dup">⧉ Copy</button><button data-act="del">🗑 Delete</button></div>`;
-  if (k === 'v' && o.kind !== 'bg') html += `<div class="row"><button data-act="lookAll">Use this look on all clips</button></div>`;
-  if (k === 'v' && S.clips[0] !== o) html += `<div class="row"><button data-act="trAll">Use this transition everywhere</button></div>`;
-  I.innerHTML = html;
+  B.innerHTML = html;
 }
 const insp = $('#inspector');
-insp.addEventListener('toggle', e => { const s = e.target.dataset && e.target.dataset.sec; if (s) e.target.open ? closedSections.delete(s) : closedSections.add(s); }, true);
+insp.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('more')) moreOpen = e.target.open; }, true);
 insp.addEventListener('focusin', e => { if (e.target.dataset.k) commit(); });
 insp.addEventListener('input', e => {
   const k = e.target.dataset.k, o = selected(); if (!k || !o) return;
@@ -1187,6 +1309,7 @@ insp.addEventListener('input', e => {
 });
 insp.addEventListener('change', e => { const o = selected(); if (o && e.target.type === 'number') { normalize(S.sel.k, o); renderInspector(); renderTL(); seek(S.t); } });
 insp.addEventListener('click', e => {
+  if (e.target.id === 'inspClose') { deselect(); return; }
   const o = selected();
   if (e.target.dataset.tp && o) { commit(); const p = { ...TEXT_PRESETS[e.target.dataset.tp] }; delete p.text; Object.assign(o, p); renderInspector(); renderTL(); seek(S.t); return; }
   const a = e.target.dataset.act; if (!a) return;
@@ -1194,6 +1317,7 @@ insp.addEventListener('click', e => {
   else if (a === 'trAll') { commit(); S.clips.forEach((c, i) => { if (i) { c.trType = o.trType; c.trDur = o.trDur; } }); renderTL(); seek(S.t); toast('Transition applied between all clips'); }
   else ({ split, dup, del })[a]();
 });
+function deselect() { S.sel = null; inner.querySelectorAll('.clip.sel').forEach(x => x.classList.remove('sel')); renderInspector(); if (!S.playing) draw(); }
 
 /* ================= music generator ================= */
 const MOODS = {
@@ -1304,49 +1428,96 @@ function openGenerator(tab = genTab) {
   const modeSel = `<div class="field"><label>Put it</label><select id="gMode"><option value="replace">Replace my timeline</option><option value="append">Add after what's there</option></select></div>`;
   let body = '';
   if (tab === 'story') body = `
-    <p class="help" style="margin-top:0">Write one scene per line. Clipforge designs each scene and adds animated text, transitions and music.</p>
+    <p class="help" style="margin-top:0">Pick a template or write your own — one line per scene. You get animated scenes, text, transitions and music.</p>
     <div class="chips">${TEMPLATES.map((t, i) => `<button data-tpl="${i}">${t.name}</button>`).join('')}</div>
-    <div class="field"><label>Your script — one line per scene</label><textarea id="gScript" rows="6" placeholder="My trip to Japan\nTokyo at night\nThe best ramen ever\nSee you next time!"></textarea></div>
+    <div class="field"><label>Your script — one line per scene</label><textarea id="gScript" rows="5" placeholder="My trip to Japan\nTokyo at night\nThe best ramen ever\nSee you next time!"></textarea></div>
     <div class="grid2">
-      <div class="field"><label>Visual style</label><select id="gTheme">${opt(Object.entries(THEMES).map(([k, v]) => [k, v.name]), 'aurora')}</select></div>
-      <div class="field"><label>Music</label><select id="gMusic">${opt([['none', 'No music'], ...moodOpts.map(([k]) => [k, 'Generate: ' + k]), ...auds.map(a => ['mid:' + a.id, '♪ ' + a.name])], 'Chill')}</select></div>
-      <div class="field"><label>Time per scene</label><select id="gPace">${opt([['auto', 'Automatic (by length)'], ['2', '2 seconds'], ['3', '3 seconds'], ['4', '4 seconds'], ['6', '6 seconds']], 'auto')}</select></div>
-      ${aspectSel}${modeSel}
+      <div class="field"><label>Style</label><select id="gTheme">${opt(Object.entries(THEMES).map(([k, v]) => [k, v.name]), 'aurora')}</select></div>
+      <div class="field"><label>Music</label><select id="gMusic">${opt([['none', 'No music'], ...moodOpts.map(([k]) => [k, k + ' (new)']), ...auds.map(a => ['mid:' + a.id, '♪ ' + a.name])], 'Chill')}</select></div>
     </div>
-    <div class="row"><button class="magic" id="gGo">✨ Generate video</button><button id="gClose">Cancel</button></div>`;
+    <details><summary>More options</summary><div class="grid2">
+      <div class="field"><label>Time per scene</label><select id="gPace">${opt([['auto', 'Automatic (by length)'], ['2', '2 seconds'], ['3', '3 seconds'], ['4', '4 seconds'], ['6', '6 seconds']], 'auto')}</select></div>
+      ${aspectSel}${modeSel}</div></details>
+    <div class="row"><button class="magic" id="gGo">✨ Make my video</button><button id="gClose">Cancel</button></div>`;
   else if (tab === 'montage') body = vis.length ? `
-    <p class="help" style="margin-top:0">Turns your <b>${vis.length}</b> photo${vis.length > 1 ? 's' : ''} &amp; video${vis.length > 1 ? 's' : ''} into an edited montage — picks highlights, cuts to the beat, adds motion, a look and transitions.</p>
+    <p class="help" style="margin-top:0">Using <b id="mCount">${vis.length}</b> photo(s) &amp; video(s) from your library. <button id="mAdd" style="padding:2px 8px">＋ Add more</button></p>
     <div class="grid2">
-      <div class="field"><label>Music</label><select id="mMusic">${opt([['none', 'No music'], ...moodOpts.map(([k]) => ['gen:' + k, 'Generate: ' + k]), ...auds.map(a => ['mid:' + a.id, '♪ ' + a.name])], auds.length ? 'mid:' + auds[0].id : 'gen:Upbeat')}</select></div>
+      <div class="field"><label>Music</label><select id="mMusic">${opt([['none', 'No music'], ...moodOpts.map(([k]) => ['gen:' + k, k + ' (new)']), ...auds.map(a => ['mid:' + a.id, '♪ ' + a.name])], auds.length ? 'mid:' + auds[0].id : 'gen:Upbeat')}</select></div>
       <div class="field"><label>Pace</label><select id="mPace">${opt([['slow', 'Slow & calm'], ['medium', 'Medium'], ['fast', 'Fast & energetic']], 'medium')}</select></div>
+    </div>
+    <div class="field"><label>Opening title (optional)</label><input id="mTitle" placeholder="Summer 2026"></div>
+    <details><summary>More options</summary><div class="grid2">
       <div class="field"><label>Look</label><select id="mLook">${opt(LOOK_NAMES, 'cinematic')}</select></div>
       <div class="field"><label>Transitions</label><select id="mTr">${opt([['mixed', 'Mixed'], ...TRANSITIONS], 'mixed')}</select></div>
-      <div class="field"><label>Opening title (optional)</label><input id="mTitle" placeholder="Summer 2026"></div>
-      <div class="field"><label>Ending text (optional)</label><input id="mOutro" placeholder="Thanks for watching"></div>
-      ${aspectSel}${modeSel}
-    </div>
-    <div class="field chk"><label><input type="checkbox" id="mBeat" checked> Cut on the beat of the music</label></div>
-    <div class="field chk"><label><input type="checkbox" id="mFill"> Keep going until the song ends (repeats clips)</label></div>
-    <div class="field chk"><label><input type="checkbox" id="mShuffle"> Shuffle order</label></div>
-    <div class="row"><button class="magic" id="gGo">✨ Make montage</button><button id="gClose">Cancel</button></div>`
-    : `<p class="help">Import some photos or videos first (left panel), then come back here and Clipforge will edit them into a montage for you.</p><div class="row"><button id="gClose">OK</button></div>`;
+      <div class="field"><label>Ending text</label><input id="mOutro" placeholder="Thanks for watching"></div>
+      ${aspectSel}${modeSel}</div>
+      <div class="field chk"><label><input type="checkbox" id="mBeat" checked> Cut on the beat of the music</label></div>
+      <div class="field chk"><label><input type="checkbox" id="mFill"> Keep going until the song ends (repeats clips)</label></div>
+      <div class="field chk"><label><input type="checkbox" id="mShuffle"> Shuffle order</label></div>
+    </details>
+    <div class="row"><button class="magic" id="gGo">✨ Make my montage</button><button id="gClose">Cancel</button></div>`
+    : `<div data-needs-media><button class="bigpick" id="mAdd">＋ Choose photos &amp; videos</button>
+       <p class="help">Pick a few (3 or more works best). Clipforge picks the best parts, cuts them to music and adds a look and transitions.</p></div>
+       <div class="row"><button id="gClose">Cancel</button></div>`;
   else body = `
-    <p class="help" style="margin-top:0">Creates an original, royalty-free soundtrack and adds it to your library and audio track.</p>
+    <p class="help" style="margin-top:0">Creates an original, royalty-free soundtrack and adds it to your video.</p>
     <div class="grid2">
       <div class="field"><label>Mood</label><select id="uMood">${opt(moodOpts, 'Upbeat')}</select></div>
       <div class="field"><label>Length (seconds)</label><input type="number" id="uLen" min="5" max="300" value="${Math.round(clamp(S.total || 30, 10, 300))}"></div>
     </div>
-    <div class="field chk"><label><input type="checkbox" id="uAdd" checked> Add to the timeline at the start</label></div>
-    <div class="row"><button class="magic" id="gGo">🎵 Generate music</button><button id="gClose">Cancel</button></div>`;
-  showOverlay(`<h3>✨ Generate</h3><div class="tabs">
-    <button data-gt="story" class="${tab === 'story' ? 'on' : ''}">Text → Video</button>
-    <button data-gt="montage" class="${tab === 'montage' ? 'on' : ''}">Auto-edit my clips</button>
+    <div class="field chk"><label><input type="checkbox" id="uAdd" checked> Add it to the video</label></div>
+    <div class="row"><button class="magic" id="gGo">🎵 Make music</button><button id="gClose">Cancel</button></div>`;
+  showOverlay(`<h3>✨ Create</h3><div class="tabs">
+    <button data-gt="story" class="${tab === 'story' ? 'on' : ''}">From text</button>
+    <button data-gt="montage" class="${tab === 'montage' ? 'on' : ''}">From my clips</button>
     <button data-gt="music" class="${tab === 'music' ? 'on' : ''}">Music</button></div>${body}`, true);
   $('#gClose').onclick = hideOverlay;
   document.querySelectorAll('[data-gt]').forEach(b => b.onclick = () => openGenerator(b.dataset.gt));
   document.querySelectorAll('[data-tpl]').forEach(b => b.onclick = () => { const t = TEMPLATES[+b.dataset.tpl]; $('#gScript').value = t.script; $('#gTheme').value = t.theme; $('#gMusic').value = t.music; });
-  if ($('#gAspect')) $('#gAspect').onchange = e => setAspect(e.target.value);
+  if ($('#mAdd')) $('#mAdd').onclick = () => $('#file').click();
+  document.querySelectorAll('#gAspect').forEach(s => s.onchange = e => setAspect(e.target.value));
   const go = $('#gGo'); if (go) go.onclick = () => ({ story: genStory, montage: genMontage, music: genMusicOnly })[tab]().catch(err => { console.error(err); hideOverlay(); toast('Something went wrong: ' + err.message); });
+}
+
+/* ================= start screen & help ================= */
+const START_FORMATS = [['1080x1920', 'Reel / TikTok', '9:16', 18, 32], ['1920x1080', 'YouTube', '16:9', 32, 18], ['1080x1080', 'Square', '1:1', 24, 24], ['1080x1350', 'Post', '4:5', 22, 27]];
+function openStart() {
+  pause();
+  const has = S.clips.length || S.overlays.length, cur = W + 'x' + H;
+  showOverlay(`<div class="start"><h2>What do you want to make?</h2><p class="help" style="margin:0">Pick a size, then how you want to start.</p>
+    <div class="fmt">${START_FORMATS.map(([v, n, r, w, h]) => `<button data-fmt="${v}" class="${v === cur ? 'on' : ''}"><span class="shape" style="width:${w * .6}px;height:${h * .6}px"></span><span><b>${n}</b><br><small>${r}</small></span></button>`).join('')}</div>
+    <div class="cards">
+      <button class="card hero" data-go="text"><span class="ic">✨</span><span class="txt"><b>Make from text</b><span>Type a few lines and get a finished video with music.</span></span></button>
+      <button class="card" data-go="auto"><span class="ic">🎬</span><span class="txt"><b>Auto-edit my clips</b><span>Add photos &amp; videos and get a montage cut to the beat.</span></span></button>
+      <button class="card" data-go="blank"><span class="ic">✂️</span><span class="txt"><b>Edit it myself</b><span>Start with an empty timeline.</span></span></button>
+    </div>
+    ${has ? `<div class="row" style="margin-top:16px"><button class="primary" data-go="continue">← Continue my current video</button></div>` : ''}</div>`, true);
+  document.querySelectorAll('[data-fmt]').forEach(b => b.onclick = () => { setAspect(b.dataset.fmt); document.querySelectorAll('[data-fmt]').forEach(x => x.classList.toggle('on', x === b)); });
+  document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
+    const g = b.dataset.go;
+    if (g === 'text') openGenerator('story');
+    else if (g === 'auto') openGenerator('montage');
+    else if (g === 'continue') hideOverlay();
+    else {
+      if (has) { if (!confirm('Start a new empty video? Your current timeline will be cleared (Undo brings it back).')) return; commit(); clearTimeline(); renderAll(); }
+      hideOverlay(); if (!mobile()) setTool('media');
+    }
+  });
+}
+function openHelp() {
+  showOverlay(`<h3>How to use Clipforge</h3><div class="help"><ol>
+    <li><b>✨ Generate</b> makes a whole video from a few lines of text, or from your clips.</li>
+    <li>Or add photos, videos and music from <b>📁 Media</b>, then press <b>＋</b>.</li>
+    <li>Drag clips to reorder. Drag their <b>edges</b> to trim. Press <kbd>S</kbd> to split at the red line.</li>
+    <li>Click any clip to change it on the right. More settings are under <b>＋ More options</b>.</li>
+    <li>Add <b>Text</b>, <b>Stickers</b> and <b>Backdrops</b> from the left. Drag text and stickers on the preview.</li>
+    <li>Press <b>⬇ Export</b> to download your video. Your project saves itself in this browser.</li></ol>
+    <h4>Shortcuts</h4><table>
+    <tr><td><kbd>Space</kbd></td><td>Play / pause</td></tr><tr><td><kbd>S</kbd></td><td>Split</td></tr>
+    <tr><td><kbd>Delete</kbd></td><td>Delete clip</td></tr><tr><td><kbd>⌘D</kbd></td><td>Duplicate</td></tr>
+    <tr><td><kbd>⌘Z</kbd> / <kbd>⇧⌘Z</kbd></td><td>Undo / redo</td></tr><tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Step a frame (⇧ = 1s)</td></tr></table></div>
+    <div class="row"><button class="primary" id="hClose">Got it</button></div>`);
+  $('#hClose').onclick = hideOverlay;
 }
 function busy(msg) { showOverlay(`<h3><span class="spin"></span>${esc(msg)}</h3><p class="help">This only takes a few seconds.</p>`); }
 function clipFromMedia(m, d, i, extra = {}) {
@@ -1375,7 +1546,7 @@ async function genStory() {
     const L = len(c), st = c.start + (c._tr || 0) * .6, end = c.start + L - (c._trOut || 0) * .5 - .1;
     const txt = th.text.upper ? line.toUpperCase() : line;
     let size = clamp(Math.round(5200 / (txt.length + 18)), 60, 170);
-    const isTitle = i === 0 && made.length > 1; if (isTitle) size = Math.round(size * 1.15);
+    const isTitle = i === 0 && made.length > 1; if (isTitle) size = Math.round(size * 1.15); if (H > W) size = Math.round(size * 1.3);
     const { upper, ...style } = th.text;
     S.overlays.push(newOverlay('text', { ...style, text: txt, start: st, dur: Math.max(.6, end - st), size, x: 50, y: 50, wrap: 82, animIn: isTitle && th.anim !== 'words' ? 'pop' : th.anim, animOut: 'fade', loop: th.loop || 'none' }));
   });
@@ -1442,24 +1613,58 @@ async function genMusicOnly() {
 
 /* ================= wiring ================= */
 function renderAll() { renderBin(); renderTL(); renderInspector(); fitCanvas(); seek(S.t); }
+const mobile = () => matchMedia('(max-width:860px)').matches;
+const TOOL_NAMES = { media: 'Media', text: 'Text', stickers: 'Stickers', bg: 'Backdrops', music: 'Music' };
+let tool = null;
+function setTool(t) {
+  tool = t;
+  $('#panel').classList.toggle('open', !!t);
+  if (t) {
+    $('#panelTitle').textContent = TOOL_NAMES[t];
+    document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.dataset.pane === t));
+    if (mobile()) $('#inspector').classList.remove('open');
+  }
+  document.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
+}
+document.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => setTool(tool === b.dataset.tool ? null : b.dataset.tool));
+$('#panelClose').onclick = () => setTool(null);
+
+const MOOD_TILES = [['Upbeat', '⚡', 'Happy & energetic'], ['Chill', '☕', 'Relaxed lo-fi'], ['Epic', '🏔', 'Big & dramatic'], ['Ambient', '🌙', 'Soft & calm']];
 $('#aspect').innerHTML = opt(ASPECTS, '1920x1080');
-$('#bgBtns').innerHTML = BG_STYLES.filter(b => b[0] !== 'solid').map(([k, l]) => `<button data-bg="${k}">${l}</button>`).join('');
+$('#textTiles').innerHTML = Object.entries(TEXT_PRESETS).map(([n, p]) => {
+  const css = `font-family:${p.font};color:${p.color};font-weight:${p.bold ? 700 : 400};font-style:${p.italic ? 'italic' : 'normal'};background:${p.bg ? p.bgColor : '#0b0d12'};${p.glow ? `text-shadow:0 0 8px ${p.color};` : ''}${p.stroke ? '-webkit-text-stroke:1px #000;' : ''}`;
+  return `<button class="tile" data-text="${esc(n)}" style="${esc(css)}">${esc(n)}</button>`;
+}).join('');
+$('#bgTiles').innerHTML = BG_STYLES.filter(b => b[0] !== 'solid').map(([k, l]) => `<button class="tile" data-bg="${k}" style="background:linear-gradient(135deg,${BG_PAL[k][0]},${BG_PAL[k][1]});color:#fff;text-shadow:0 1px 3px #000">${l}</button>`).join('');
+$('#moodTiles').innerHTML = MOOD_TILES.map(([k, ic, d]) => `<button class="tile" data-mood="${k}" style="flex-direction:column">${ic} ${k}<small>${d}</small></button>`).join('');
 $('#stickers').innerHTML = EMOJI.map(e => `<button data-emoji="${e}">${e}</button>`).join('');
+
+async function genSoundtrack(mood) {
+  layout(); const L = clamp(S.total || 20, 8, 300);
+  busy('Composing ' + mood.toLowerCase() + ' music…');
+  try {
+    const m = await makeMusic(mood, L);
+    commit(); S.audios.push({ id: uid++, mid: m.id, start: 0, in: 0, out: Math.min(m.duration, L), volume: .8, fi: 0, fo: 2 });
+    finishGen('Music added to your video');
+  } catch (e) { hideOverlay(); toast('Could not make music: ' + e.message); }
+}
+
 $('#drop').onclick = () => $('#file').click();
 $('#file').onchange = e => { importFiles(e.target.files); e.target.value = ''; };
 ['dragenter', 'dragover'].forEach(ev => window.addEventListener(ev, e => { e.preventDefault(); $('#drop').classList.add('over'); }));
 ['dragleave', 'drop'].forEach(ev => window.addEventListener(ev, e => { e.preventDefault(); $('#drop').classList.remove('over'); }));
 window.addEventListener('drop', e => { if (e.dataTransfer.files.length) importFiles(e.dataTransfer.files); });
-$('#bin').addEventListener('click', e => {
-  const d = e.target.dataset;
+$('#panel').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset;
   if (d.add) addToTimeline(media(+d.add)); else if (d.pip) addToTimeline(media(+d.pip), true); else if (d.rm) removeMedia(+d.rm);
+  else if (d.rec) record(d.rec); else if (d.text) addText(d.text); else if (d.bg) addBg(d.bg);
+  else if (d.emoji) addSticker(d.emoji); else if (d.mood) genSoundtrack(d.mood);
 });
-document.querySelectorAll('[data-rec]').forEach(b => b.onclick = () => record(b.dataset.rec));
-document.querySelectorAll('[data-text]').forEach(b => b.onclick = () => addText(b.dataset.text));
-$('#bgBtns').onclick = e => e.target.dataset.bg && addBg(e.target.dataset.bg);
-$('#stickers').onclick = e => e.target.dataset.emoji && addSticker(e.target.dataset.emoji);
+$('#homeBtn').onclick = openStart;
 $('#genBtn').onclick = () => openGenerator();
-$('#newBtn').onclick = newProject;
+$('#genTab').onclick = openStart;
+$('#helpBtn').onclick = openHelp;
 $('#playBtn').onclick = () => S.playing ? pause() : play();
 $('#toStart').onclick = () => seek(0); $('#toEnd').onclick = () => seek(S.total);
 $('#prevF').onclick = () => seek(S.t - 1 / 30); $('#nextF').onclick = () => seek(S.t + 1 / 30);
@@ -1477,6 +1682,7 @@ document.addEventListener('keydown', e => {
   else if (mod && key === 'd') { e.preventDefault(); dup(); }
   else if (!mod && key === 's') split();
   else if (key === 'delete' || key === 'backspace') { e.preventDefault(); del(); }
+  else if (key === 'escape') deselect();
   else if (key === 'arrowleft') seek(S.t - (e.shiftKey ? 1 : 1 / 30));
   else if (key === 'arrowright') seek(S.t + (e.shiftKey ? 1 : 1 / 30));
   else if (key === 'home') seek(0);
@@ -1486,8 +1692,9 @@ document.addEventListener('visibilitychange', () => {
   if (S.exporting && document.hidden) { const p = $('#ovBox .help'); if (p) p.innerHTML = '<b style="color:#ff8a8a">⚠️ You left this tab — the export will be choppy. Come back and Cancel, then export again.</b>'; }
 });
 new ResizeObserver(fitCanvas).observe($('#wrap'));
-window.addEventListener('resize', renderTL);
-sizeBuffers(); renderAll(); loadProject();
+new ResizeObserver(() => renderTL()).observe($('#tl'));
+sizeBuffers(); setTool(mobile() ? null : 'media'); renderAll();
+loadProject().then(() => { if (!S.clips.length && !S.overlays.length) openStart(); });
 </script>
 </body>
 </html>
