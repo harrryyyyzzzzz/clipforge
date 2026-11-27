@@ -5,18 +5,19 @@ A video editor and video generator that runs entirely in your browser. It's one 
 **[Open Clipforge →](https://harrryyyyzzzzz.github.io/clipforge/)**
 
 ## ✨ Generate a video
-- **Text → Video:** write one line per scene. Clipforge designs each scene with an animated background, animated text, transitions and music. It comes with 7 templates (Birthday, Travel, Motivation, Product promo, Channel intro, Fun facts, Love note) and 8 visual styles.
+- **Text → Video:** write one line per scene. Clipforge designs each scene with an animated background, animated text, transitions and music. It comes with 13 templates, including trending formats (Year recap, Loading 0→100%, Before/After, Top 5, POV, Holiday) plus Birthday, Travel, Motivation, Product promo, Channel intro, Fun facts and Love note, and 11 visual styles.
 - **Auto-edit my clips:** turns your photos and videos into a montage. It picks highlights, cuts on the beat of the music, and adds camera motion, a color look, transitions and titles.
 - **Music:** creates an original, royalty-free soundtrack (Upbeat, Chill, Epic or Ambient) at any length.
 
 ## 🎬 Edit
 - Timeline with video, overlay and audio tracks (extra rows appear automatically)
 - Trim by dragging edges, split (`S`), duplicate, delete, undo/redo, snapping
-- 11 transitions: crossfade, dip to black, flash, slide, wipe, circle, zoom, blur, glitch…
+- 13 transitions: whip pan, zoom punch, crossfade, dip to black, flash, slide, wipe, circle, zoom, blur, glitch…
 - 9 looks (Cinematic, Vintage, Noir, Vivid, Dreamy…) plus manual color, vignette, grain and cinematic bars
-- Camera motion (zoom, pan), crop, reframe, mirror, speed 0.25×–4×, volume, fades
-- Text with 6 style presets and 10 animations (typewriter, word-by-word, pop, bounce…)
-- Emoji stickers, picture-in-picture, and animated backgrounds
+- Camera motion (zoom, pan, punch zoom, camera shake), crop, reframe, mirror, speed 0.25×–4×, volume, fades
+- Text with 9 style presets (including Hook, Captions and Tiny text) and 14 animations, including TikTok-style captions that highlight each word, a slam-in hook and quick snap
+- Bold condensed fonts (Anton, Bebas Neue)
+- Emoji stickers, picture-in-picture, split screen, and animated backgrounds
 - Drag text and stickers directly on the preview
 - Record your camera, screen or a voiceover
 - Autosaves in your browser

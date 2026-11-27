@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Clipforge Video Editor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&display=swap">
 <style>
 :root{--bg:#0e1014;--panel:#161920;--panel2:#1e222b;--line:#2a2f3a;--text:#e6e8ee;--muted:#8b93a7;--accent:#6c8cff;--vid:#3451c7;--txt:#c8580f;--stk:#b8327a;--pip:#7a3fc4;--aud:#24803a;--red:#ff4d4f}
 *{box-sizing:border-box}
@@ -302,7 +305,7 @@ const ELS = new Map();
 const HIST = { past: [], future: [] };
 
 const ASPECTS = [['1920x1080', '16:9 YouTube (1080p)'], ['1280x720', '16:9 (720p)'], ['3840x2160', '16:9 4K'], ['1080x1920', '9:16 Reels / TikTok / Shorts'], ['1080x1080', '1:1 Square'], ['1080x1350', '4:5 Instagram post']];
-const FONTS = [['system-ui, sans-serif', 'Sans'], ['"Avenir Next", Avenir, "Helvetica Neue", sans-serif', 'Avenir'], ['Futura, "Trebuchet MS", sans-serif', 'Futura'], ['Georgia, serif', 'Serif'], ['Didot, "Bodoni 72", Georgia, serif', 'Elegant'], ['Impact, "Arial Black", sans-serif', 'Impact'], ['"Marker Felt", "Comic Sans MS", cursive', 'Marker'], ['"Courier New", monospace', 'Mono'], ['"Brush Script MT", cursive', 'Script']];
+const FONTS = [['system-ui, sans-serif', 'Sans'], ['"Avenir Next", Avenir, "Helvetica Neue", sans-serif', 'Avenir'], ['Futura, "Trebuchet MS", sans-serif', 'Futura'], ['Georgia, serif', 'Serif'], ['Didot, "Bodoni 72", Georgia, serif', 'Elegant'], ['Impact, "Arial Black", sans-serif', 'Impact'], ['"Marker Felt", "Comic Sans MS", cursive', 'Marker'], ['"Courier New", monospace', 'Mono'], ['"Brush Script MT", cursive', 'Script'], ['Anton, Impact, sans-serif', 'Anton (bold hook)'], ['"Bebas Neue", Impact, sans-serif', 'Bebas Neue']];
 const EMOJI = '⭐️ 🔥 ❤️ 😂 😍 👍 🎉 ✨ 💯 😎 🚀 📍 👉 ✅ ❌ 🎵 📸 💥 🌈 ☀️ 🌙 🎂 🏆 💡 ⚡️ 👀 🙌 💪 😱 🤯 🥳 🎬'.split(' ');
 const LOOKS = {
   none: { b: 100, c: 100, s: 100, g: 0, sepia: 0, hue: 0, blur: 0, vig: 0, grain: 0 },
@@ -317,19 +320,22 @@ const LOOKS = {
   drama: { b: 92, c: 135, s: 70, g: 0, sepia: 0, hue: 0, blur: 0, vig: .55, grain: .1 }
 };
 const LOOK_NAMES = [['none', 'None'], ['cinematic', 'Cinematic'], ['vintage', 'Vintage film'], ['noir', 'Noir B&W'], ['warm', 'Warm'], ['cool', 'Cool'], ['vivid', 'Vivid'], ['dreamy', 'Dreamy'], ['faded', 'Faded'], ['drama', 'Drama']];
-const TRANSITIONS = [['none', 'Cut (none)'], ['fade', 'Crossfade'], ['black', 'Dip to black'], ['white', 'Flash white'], ['slide', 'Slide left'], ['slideUp', 'Slide up'], ['wipe', 'Wipe'], ['circle', 'Circle reveal'], ['zoom', 'Zoom'], ['blur', 'Blur'], ['glitch', 'Glitch']];
-const TR_MIXED = ['fade', 'slide', 'zoom', 'wipe', 'circle', 'blur'];
-const MOTIONS = [['none', 'None'], ['in', 'Slow zoom in'], ['out', 'Slow zoom out'], ['left', 'Pan left'], ['right', 'Pan right']];
+const TRANSITIONS = [['none', 'Cut (none)'], ['fade', 'Crossfade'], ['black', 'Dip to black'], ['white', 'Flash white'], ['slide', 'Slide left'], ['slideUp', 'Slide up'], ['wipe', 'Wipe'], ['circle', 'Circle reveal'], ['zoom', 'Zoom'], ['blur', 'Blur'], ['glitch', 'Glitch'], ['whip', 'Whip pan'], ['zoomBlur', 'Zoom punch']];
+const TR_MIXED = ['whip', 'fade', 'zoomBlur', 'slide', 'blur', 'whip', 'zoom', 'circle'];
+const MOTIONS = [['none', 'None'], ['in', 'Slow zoom in'], ['out', 'Slow zoom out'], ['left', 'Pan left'], ['right', 'Pan right'], ['punch', 'Punch zoom (on cut)'], ['shake', 'Camera shake']];
 const BG_STYLES = [['aurora', 'Aurora'], ['gradient', 'Gradient'], ['particles', 'Particles'], ['waves', 'Waves'], ['synthwave', 'Synthwave'], ['bokeh', 'Bokeh'], ['solid', 'Solid color']];
-const ANIM_IN = [['none', 'None'], ['fade', 'Fade'], ['slideU', 'Slide up'], ['slideR', 'Slide from left'], ['pop', 'Pop'], ['zoom', 'Zoom in'], ['spin', 'Spin'], ['bounce', 'Bounce'], ['blur', 'Blur in'], ['type', 'Typewriter'], ['words', 'Word by word']];
+const ANIM_IN = [['none', 'None'], ['fade', 'Fade'], ['slideU', 'Slide up'], ['slideR', 'Slide from left'], ['pop', 'Pop'], ['zoom', 'Zoom in'], ['spin', 'Spin'], ['bounce', 'Bounce'], ['blur', 'Blur in'], ['type', 'Typewriter'], ['words', 'Word by word'], ['karaoke', 'Captions (highlight each word)'], ['popwords', 'Captions (pop on each word)'], ['slam', 'Slam (hook)'], ['snap', 'Quick snap']];
 const ANIM_OUT = [['none', 'None'], ['fade', 'Fade'], ['slideD', 'Slide down'], ['pop', 'Shrink'], ['zoom', 'Zoom out']];
-const LOOPS = [['none', 'None'], ['pulse', 'Pulse'], ['float', 'Float'], ['wiggle', 'Wiggle'], ['spin', 'Spin']];
+const LOOPS = [['none', 'None'], ['pulse', 'Pulse'], ['float', 'Float'], ['wiggle', 'Wiggle'], ['spin', 'Spin'], ['shake', 'Shake']];
 const TEXT_PRESETS = {
   Title: { size: 140, bold: true, italic: false, x: 50, y: 50, animIn: 'pop', animOut: 'fade', shadow: true, glow: false, bg: false, stroke: 0, font: FONTS[1][0], color: '#ffffff', wrap: 85, text: 'Your Title' },
   Subtitle: { size: 58, bold: false, italic: false, x: 50, y: 88, animIn: 'fade', animOut: 'fade', bg: true, bgColor: '#000000', shadow: false, glow: false, stroke: 0, font: FONTS[0][0], color: '#ffffff', wrap: 80, text: 'Your caption goes here' },
   'Lower third': { size: 54, bold: true, italic: false, x: 26, y: 84, animIn: 'slideR', animOut: 'fade', bg: true, bgColor: '#6c8cff', shadow: false, glow: false, stroke: 0, font: FONTS[1][0], color: '#ffffff', wrap: 42, text: 'Your Name\nYour title' },
   Neon: { size: 120, bold: true, italic: false, x: 50, y: 50, animIn: 'blur', animOut: 'fade', color: '#7df9ff', glow: true, shadow: false, bg: false, stroke: 0, font: FONTS[2][0], wrap: 85, text: 'NEON' },
   Outline: { size: 130, bold: true, italic: false, x: 50, y: 50, animIn: 'zoom', animOut: 'fade', color: '#ffffff', stroke: 8, strokeColor: '#000000', shadow: false, glow: false, bg: false, font: FONTS[5][0], wrap: 85, text: 'BIG NEWS' },
+  Hook: { size: 150, bold: false, italic: false, x: 50, y: 42, animIn: 'slam', animOut: 'fade', color: '#ffffff', stroke: 12, strokeColor: '#000000', shadow: true, glow: false, bg: false, font: FONTS[9][0], wrap: 88, text: 'WAIT FOR IT…' },
+  Captions: { size: 84, bold: false, italic: false, x: 50, y: 70, animIn: 'karaoke', animOut: 'none', color: '#ffffff', hl: '#ffe14d', stroke: 8, strokeColor: '#000000', shadow: true, glow: false, bg: false, font: FONTS[9][0], wrap: 80, text: 'THIS IS HOW YOUR CAPTIONS LOOK' },
+  'Tiny text': { size: 34, bold: false, italic: false, x: 50, y: 50, animIn: 'fade', animOut: 'fade', color: '#ffffff', shadow: true, glow: false, bg: false, stroke: 0, font: FONTS[0][0], wrap: 70, text: 'tiny text for big feelings' },
   Quote: { size: 72, bold: false, italic: true, x: 50, y: 50, animIn: 'words', animOut: 'fade', color: '#fff8e7', shadow: true, glow: false, bg: false, stroke: 0, font: FONTS[3][0], wrap: 75, text: '“A beautiful quote goes right here.”' }
 };
 
@@ -357,7 +363,7 @@ function newClip(kind, extra = {}) {
 function newOverlay(type, extra = {}) {
   return { id: uid++, type, start: S.t >= S.total ? 0 : S.t, dur: 3, x: 50, y: 50, size: type === 'sticker' ? 180 : type === 'media' ? 35 : 96, rot: 0, opacity: 1,
     animIn: type === 'text' ? 'fade' : 'pop', animOut: 'fade', loop: 'none', text: 'Your text', font: FONTS[0][0], color: '#ffffff', bold: true, italic: false,
-    stroke: 0, strokeColor: '#000000', shadow: true, glow: false, bg: false, bgColor: '#000000', wrap: 85, emoji: '⭐️', mid: null, in: 0, volume: 1, shape: 'rounded', border: 0, borderColor: '#ffffff', ...extra };
+    stroke: 0, strokeColor: '#000000', shadow: true, glow: false, bg: false, bgColor: '#000000', wrap: 85, emoji: '⭐️', mid: null, in: 0, volume: 1, shape: 'rounded', border: 0, borderColor: '#ffffff', hl: '#ffe14d', ...extra };
 }
 
 /* ================= storage (autosave in this browser) ================= */
@@ -521,7 +527,8 @@ function addToTimeline(m, asOverlay) {
     const a = { id: uid++, mid: m.id, start: S.t >= S.total ? 0 : S.t, in: 0, out: m.duration, volume: 1, fi: 0, fo: 0 };
     S.audios.push(a); S.sel = { k: 'a', id: a.id };
   } else if (asOverlay) {
-    const o = newOverlay('media', { mid: m.id, dur: m.type === 'video' ? Math.min(m.duration, 10) : 4, x: 75, y: 30, animIn: 'pop', border: 6 });
+    const o = newOverlay('media', asOverlay === 'split' ? { mid: m.id, dur: m.type === 'video' ? Math.min(m.duration, 10) : 4, shape: 'half2', animIn: 'fade' }
+      : { mid: m.id, dur: m.type === 'video' ? Math.min(m.duration, 10) : 4, x: 75, y: 30, animIn: 'pop', border: 6 });
     S.overlays.push(o); S.sel = { k: 'o', id: o.id };
   } else {
     const c = newClip(m.type, { mid: m.id, out: m.type === 'image' ? 3 : m.duration });
@@ -741,6 +748,8 @@ function renderClip(c, t, x) {
       if (c.motion === 'in') z *= 1 + .15 * p;
       else if (c.motion === 'out') z *= 1.15 - .15 * p;
       else if (c.motion === 'left' || c.motion === 'right') { z *= 1.18; ox += (c.motion === 'left' ? 1 : -1) * (.5 - p) * W * .12; }
+      else if (c.motion === 'punch') z *= 1 + .14 * easeOut(clamp(lt / .14, 0, 1)) - .04 * clamp(lt / L, 0, 1);
+      else if (c.motion === 'shake') { const amp = .006 + .02 * Math.exp(-lt * 3); z *= 1.08; ox += Math.sin(lt * 41) * W * amp; oy += Math.cos(lt * 33) * H * amp; }
       x.filter = lookFilter(c);
       if (c.flip) { x.translate(W, 0); x.scale(-1, 1); ox = -ox; }
       drawFit(x, src, W, H, c.fit, z, ox, oy);
@@ -779,6 +788,19 @@ function transition(type, p) {
       const n = 14, sh = H / n, amt = Math.sin(Math.PI * p) * W * .08;
       for (let i = 0; i < n; i++) { const src = Math.random() < p ? bufB : bufA, off = (Math.random() - .5) * amt; ctx.drawImage(src, 0, i * sh, W, sh, off, i * sh, W, sh); }
       break;
+    }
+    case 'whip': { // fast pan with motion blur
+      const q = p < .5 ? easeIO(p * 2) : 1, r = p >= .5 ? easeIO(p * 2 - 1) : 0, bl = Math.sin(Math.PI * p) * W / 40;
+      ctx.filter = `blur(${bl}px)`;
+      if (p < .5) ctx.drawImage(bufA, -q * W * .6, 0); else ctx.drawImage(bufB, (1 - r) * W * .6, 0);
+      ctx.filter = 'none'; break;
+    }
+    case 'zoomBlur': {
+      const bl = Math.sin(Math.PI * p) * H / 50;
+      ctx.filter = `blur(${bl}px)`;
+      if (p < .5) { const s1 = 1 + easeIO(p * 2) * .5; ctx.drawImage(bufA, W / 2 - W * s1 / 2, H / 2 - H * s1 / 2, W * s1, H * s1); }
+      else { const s2 = 1.5 - easeIO(p * 2 - 1) * .5; ctx.drawImage(bufB, W / 2 - W * s2 / 2, H / 2 - H * s2 / 2, W * s2, H * s2); }
+      ctx.filter = 'none'; break;
     }
     default: ctx.drawImage(bufA, 0, 0); ctx.globalAlpha = e; ctx.drawImage(bufB, 0, 0);
   }
@@ -850,6 +872,25 @@ function paintText(x, o, lt, reveal) {
   if (o.animIn === 'words') words = Math.ceil(lines.join(' ').split(/\s+/).length * reveal);
   if (o.glow) { x.shadowColor = o.color; x.shadowBlur = fs * .45; }
   else if (o.shadow) { x.shadowColor = 'rgba(0,0,0,.7)'; x.shadowBlur = fs * .15; x.shadowOffsetY = fs * .04; }
+  const cap = o.animIn === 'karaoke' || o.animIn === 'popwords';
+  if (cap) { // CapCut-style captions: the spoken word is highlighted
+    const total = lines.join(' ').split(/\s+/).filter(Boolean).length, pos = reveal * total;
+    const cur = Math.min(total - 1, Math.floor(pos)), f = pos - cur, sp = x.measureText(' ').width;
+    let n = 0;
+    lines.forEach((l, i) => {
+      const ws = l.split(' ').filter(Boolean); let wx = -widths[i] / 2; const ly = top + i * lh;
+      for (const wd of ws) {
+        const ww = x.measureText(wd).width, idx = n++;
+        if (o.animIn === 'popwords' && idx > cur) { wx += ww + sp; continue; }
+        const on = idx === cur, sc = on ? (o.animIn === 'popwords' ? 1 + .35 * Math.max(0, 1 - f * 5) : 1.1) : 1;
+        x.save(); x.translate(wx + ww / 2, ly); x.scale(sc, sc);
+        if (o.stroke > 0) { x.lineWidth = o.stroke * k; x.strokeStyle = o.strokeColor; x.lineJoin = 'round'; x.strokeText(wd, -ww / 2, 0); }
+        x.fillStyle = on ? (o.hl || '#ffe14d') : o.color; x.fillText(wd, -ww / 2, 0);
+        x.restore(); wx += ww + sp;
+      }
+    });
+    return { w: w + (o.bg ? pad * 2 : 0), h: h + (o.bg ? pad * .8 : 0) };
+  }
   lines.forEach((l, i) => {
     let vis = l;
     if (chars !== Infinity) { vis = l.slice(0, Math.max(0, chars)); chars -= l.length; }
@@ -863,7 +904,7 @@ function paintText(x, o, lt, reveal) {
   return { w: w + (o.bg ? pad * 2 : 0), h: h + (o.bg ? pad * .8 : 0) };
 }
 function drawOverlay(o, t, x = ctx) {
-  const lt = t - o.start, A = Math.min(.5, o.dur / 3), k = Math.min(W, H) / 1080;
+  const lt = t - o.start, A = Math.min(.35, o.dur / 3), k = Math.min(W, H) / 1080;
   const pin = clamp(lt / A, 0, 1), pout = clamp((o.dur - lt) / A, 0, 1), ei = easeOut(pin), eo = easeOut(pout);
   let a = o.opacity, dx = 0, dy = 0, sc = 1, rot = o.rot * Math.PI / 180, reveal = 1, blur = 0;
   switch (o.animIn) {
@@ -876,6 +917,10 @@ function drawOverlay(o, t, x = ctx) {
     case 'bounce': { const q = clamp(lt / Math.min(.9, o.dur / 2), 0, 1); a *= Math.min(1, q * 4); dy -= (1 - bounceOut(q)) * 300; break; }
     case 'blur': a *= pin; blur = (1 - pin) * 24 * k; break;
     case 'type': case 'words': reveal = clamp(lt / Math.max(.3, o.dur * .5), 0, 1); break;
+    case 'karaoke': case 'popwords': reveal = clamp(lt / Math.max(.3, o.dur * .92), 0, .9999); a *= Math.min(1, lt / .08); break;
+    case 'slam': { const q = clamp(lt / .22, 0, 1); a *= Math.min(1, q * 3); sc *= 1 + (1 - easeOut(q)) * 2.2;
+      const s2 = lt - .22; if (s2 > 0 && s2 < .3) { const amp = (1 - s2 / .3) * 18; dx += Math.sin(s2 * 90) * amp; dy += Math.cos(s2 * 70) * amp; } break; }
+    case 'snap': { const q = clamp(lt / .18, 0, 1); a *= q; sc *= q < 1 ? .6 + .4 * backOut(q) : 1; break; }
   }
   switch (o.animOut) {
     case 'fade': a *= pout; break;
@@ -888,6 +933,7 @@ function drawOverlay(o, t, x = ctx) {
     case 'float': dy += Math.sin(lt * 2.5) * 14; break;
     case 'wiggle': rot += Math.sin(lt * 10) * .08; break;
     case 'spin': rot += lt * 2; break;
+    case 'shake': dx += Math.sin(lt * 47) * 6; dy += Math.cos(lt * 39) * 6; rot += Math.sin(lt * 31) * .02; break;
   }
   const cx = o.x / 100 * W + dx * k, cy = o.y / 100 * H + dy * k;
   x.save();
@@ -902,6 +948,14 @@ function drawOverlay(o, t, x = ctx) {
   } else {
     const m = media(o.mid), src = !m ? null : m.type === 'video' ? getEl(o).el : m.img;
     const sw = src && (src.videoWidth || src.naturalWidth), sh = src && (src.videoHeight || src.naturalHeight);
+    if (sw && sh && (o.shape === 'half1' || o.shape === 'half2')) { // split screen: fill one half of the frame
+      x.restore(); x.save(); x.globalAlpha = clamp(a, 0, 1);
+      const tall = H >= W, hw = tall ? W : W / 2, hh = tall ? H / 2 : H, px = o.shape === 'half2' && !tall ? W / 2 : 0, py = o.shape === 'half2' && tall ? H / 2 : 0;
+      const s = Math.max(hw / sw, hh / sh), cw = hw / s, ch = hh / s;
+      x.drawImage(src, (sw - cw) / 2, (sh - ch) / 2, cw, ch, px, py, hw, hh);
+      x.fillStyle = '#fff'; if (tall) x.fillRect(0, H / 2 - H / 400, W, H / 200); else x.fillRect(W / 2 - W / 400, 0, W / 200, H);
+      x.restore(); o._box = { cx: px + hw / 2, cy: py + hh / 2, w: hw, h: hh }; return;
+    }
     if (sw && sh) {
       let w = o.size / 100 * W, h = w * sh / sw, sx = 0, sy = 0, cw = sw, ch = sh;
       if (o.shape === 'circle') { const s = Math.min(sw, sh); sx = (sw - s) / 2; sy = (sh - s) / 2; cw = ch = s; h = w; }
@@ -1090,7 +1144,7 @@ function mediaRow(m) {
     <div class="th" style="${m.thumb ? `background-image:url(${m.thumb})` : ''};${m.type === 'audio' ? 'background-size:100% 100%;background-color:#173d22' : ''}">${m.thumb ? '' : m.type === 'audio' ? '♪' : '…'}</div>
     <div class="nm" title="${esc(m.name)}">${esc(m.name)}<small>${m.type}${m.type !== 'image' && m.duration ? ' · ' + fmt(m.duration) : ''}</small></div>
     <button data-add="${m.id}" title="Add to video">＋</button>
-    ${m.type !== 'audio' ? `<button data-pip="${m.id}" title="Add on top (picture-in-picture)">⧉</button>` : ''}
+    ${m.type !== 'audio' ? `<button data-pip="${m.id}" title="Add on top (picture-in-picture)">⧉</button><button data-split="${m.id}" title="Split screen (fills half the frame)">◫</button>` : ''}
     <button data-rm="${m.id}" title="Remove from library">×</button></div>`;
 }
 function renderBin() {
@@ -1258,7 +1312,7 @@ function specFor(k, o) {
   if (k === 'o') {
     if (o.type === 'text') return {
       basic: [['chips'], ['text', 'Text', 'textarea'], ['font', 'Font', 'select', { options: FONTS }], ['size', 'Size', 'range', { min: 16, max: 320, u: 'px' }], ['color', 'Color', 'color'], AIN],
-      more: [['Style', ['bold', 'Bold', 'checkbox'], ['italic', 'Italic', 'checkbox'], ['stroke', 'Outline', 'range', { min: 0, max: 30, u: 'px' }], ['strokeColor', 'Outline color', 'color'], ['shadow', 'Drop shadow', 'checkbox'], ['glow', 'Neon glow', 'checkbox'], ['bg', 'Background box', 'checkbox'], ['bgColor', 'Box color', 'color'], ['wrap', 'Max width', 'range', { min: 10, max: 100, u: '%' }]],
+      more: [['Style', ['bold', 'Bold', 'checkbox'], ['italic', 'Italic', 'checkbox'], ['stroke', 'Outline', 'range', { min: 0, max: 30, u: 'px' }], ['strokeColor', 'Outline color', 'color'], ['shadow', 'Drop shadow', 'checkbox'], ['glow', 'Neon glow', 'checkbox'], ['hl', 'Caption highlight color', 'color'], ['bg', 'Background box', 'checkbox'], ['bgColor', 'Box color', 'color'], ['wrap', 'Max width', 'range', { min: 10, max: 100, u: '%' }]],
         ['Timing', ...TIMING], ['Motion', AOUT, LOOP], ['Position', ...POS]]
     };
     if (o.type === 'sticker') return {
@@ -1267,7 +1321,7 @@ function specFor(k, o) {
     };
     const m = media(o.mid), isV = m && m.type === 'video';
     return {
-      basic: [['size', 'Size', 'range', { min: 5, max: 100, u: '%' }], ['shape', 'Shape', 'select', { options: [['rounded', 'Rounded'], ['rect', 'Rectangle'], ['circle', 'Circle']] }], AIN],
+      basic: [['size', 'Size', 'range', { min: 5, max: 100, u: '%' }], ['shape', 'Shape', 'select', { options: [['rounded', 'Rounded'], ['rect', 'Rectangle'], ['circle', 'Circle'], ['half1', 'Split screen: left / top half'], ['half2', 'Split screen: right / bottom half']] }], AIN],
       more: [isV ? ['Video', ['in', 'Video starts from (s)', 'number', { min: 0, max: m.duration, step: .1 }], ['volume', 'Volume', 'range', { min: 0, max: 2, step: .05, u: '×' }]] : [],
         ['Border', ['border', 'Border', 'range', { min: 0, max: 30, u: 'px' }], ['borderColor', 'Border color', 'color']], ['Timing', ...TIMING], ['Position', ...POS], ['Motion', AOUT, LOOP]]
     };
@@ -1447,9 +1501,18 @@ const THEMES = {
   minimal: { name: 'Minimal dark', bg: 'gradient', pal: [['#0d0d0d', '#2b2b2b'], ['#1a1a1a', '#3a3a3a']], text: { font: FONTS[4][0], bold: false, shadow: false, color: '#f5f5f5' }, anim: 'fade', tr: 'black' },
   bold: { name: 'Bold & bright', bg: 'gradient', pal: [['#ff0054', '#ff8c00'], ['#7b2ff7', '#f107a3'], ['#00b4d8', '#00f5d4']], text: { font: FONTS[5][0], bold: true, color: '#ffffff', shadow: true, upper: true }, anim: 'zoom', tr: 'wipe' },
   bokeh: { name: 'Warm bokeh', bg: 'bokeh', pal: [['#5a2a00', '#ffb347'], ['#3d1d4f', '#ff9ecd']], text: { font: FONTS[3][0], italic: true, bold: false, shadow: true, color: '#fff8e7' }, anim: 'words', tr: 'fade' },
+  viral: { name: 'Viral captions', bg: 'gradient', pal: [['#0b0b0b', '#3a0ca3'], ['#111111', '#7b2ff7'], ['#0b0b0b', '#c2185b']], text: { font: FONTS[9][0], bold: false, stroke: 10, strokeColor: '#000000', color: '#ffffff', hl: '#ffe14d', shadow: true, upper: true }, anim: 'popwords', hook: 'slam', tr: 'whip' },
+  holiday: { name: 'Holiday sparkle', bg: 'bokeh', pal: [['#7a0019', '#1b5e20'], ['#0b3d20', '#c62828'], ['#3b0a0a', '#ffd54f']], text: { font: FONTS[4][0], bold: false, shadow: true, color: '#fff8e7' }, anim: 'words', tr: 'zoomBlur' },
+  mediaViral: { name: 'My clips + viral captions', useMedia: true, bg: 'gradient', pal: [['#0b0b0b', '#3a0ca3']], text: { font: FONTS[9][0], bold: false, stroke: 10, strokeColor: '#000000', color: '#ffffff', hl: '#ffe14d', shadow: true, upper: true }, anim: 'karaoke', hook: 'slam', tr: 'whip', motion: 'punch' },
   media: { name: 'My photos & videos', useMedia: true, bg: 'aurora', pal: [['#6c3bd1', '#00d4ff']], text: { font: FONTS[1][0], bold: true, shadow: true, color: '#ffffff' }, anim: 'slideU', tr: 'fade' }
 };
 const TEMPLATES = [
+  { name: '📅 Year recap', theme: 'mediaViral', music: 'Upbeat', pace: '2', script: 'I feel like I didn\'t do much this year…\nJanuary\nFebruary\nMarch\nApril\nMay\nJune\nJuly\nAugust\nSeptember\nOctober\nNovember\nDecember\nTurns out it was a great year ✨' },
+  { name: '⏳ Loading 0→100%', theme: 'mediaViral', music: 'Upbeat', pace: '2', script: 'Loading… 0%\n25%\n50%\n75%\n100% ✨' },
+  { name: '🔁 Before / After', theme: 'mediaViral', music: 'Epic', pace: '3', script: 'Before 👇\nAfter ✨' },
+  { name: '🏆 Top 5', theme: 'viral', music: 'Upbeat', pace: 'auto', script: 'Top 5 things you need to try\n#5 Sunrise hikes\n#4 Street food tours\n#3 Night markets\n#2 Hidden beaches\n#1 Travelling solo ✈️' },
+  { name: '😈 POV', theme: 'viral', music: 'Epic', pace: 'auto', script: 'POV: you\'re the villain but…\nyou were right the whole time\nand now everyone knows it 😈' },
+  { name: '🎄 Holiday', theme: 'holiday', music: 'Chill', pace: 'auto', script: 'November 🍂\n👉 December 🎄\nThe lights are up\nHappy holidays ✨' },
   { name: '🎂 Birthday', theme: 'party', music: 'Upbeat', script: 'Happy Birthday! 🎉\nAnother year of amazing adventures\nYou make every day brighter\nHere\'s to you! 🎂' },
   { name: '✈️ Travel', theme: 'media', music: 'Upbeat', script: 'Summer Trip\nNew places\nNew faces\nMemories for life ✈️' },
   { name: '💪 Motivation', theme: 'minimal', music: 'Epic', script: 'Start where you are.\nUse what you have.\nDo what you can.\nKeep going.' },
@@ -1495,6 +1558,7 @@ function openGenerator(tab = genTab) {
       <div class="field chk"><label><input type="checkbox" id="mBeat" checked> Cut on the beat of the music</label></div>
       <div class="field chk"><label><input type="checkbox" id="mFill"> Keep going until the song ends (repeats clips)</label></div>
       <div class="field chk"><label><input type="checkbox" id="mShuffle"> Shuffle order</label></div>
+      <div class="field chk"><label><input type="checkbox" id="mPunch" checked> Punch zoom on every cut</label></div>
     </details>
     <div class="row"><button class="magic" id="gGo">✨ Make my montage</button><button id="gClose">Cancel</button></div>`
     : `<div data-needs-media><button class="bigpick" id="mAdd">＋ Choose photos &amp; videos</button>
@@ -1514,7 +1578,7 @@ function openGenerator(tab = genTab) {
     <button data-gt="music" class="${tab === 'music' ? 'on' : ''}">Music</button></div>${body}`, true);
   $('#gClose').onclick = hideOverlay;
   document.querySelectorAll('[data-gt]').forEach(b => b.onclick = () => openGenerator(b.dataset.gt));
-  document.querySelectorAll('[data-tpl]').forEach(b => b.onclick = () => { const t = TEMPLATES[+b.dataset.tpl]; $('#gScript').value = t.script; $('#gTheme').value = t.theme; $('#gMusic').value = t.music; });
+  document.querySelectorAll('[data-tpl]').forEach(b => b.onclick = () => { const t = TEMPLATES[+b.dataset.tpl]; $('#gScript').value = t.script; $('#gTheme').value = t.theme; $('#gMusic').value = t.music; $('#gPace').value = t.pace || 'auto'; });
   if ($('#mAdd')) $('#mAdd').onclick = () => $('#file').click();
   document.querySelectorAll('#gAspect').forEach(s => s.onchange = e => setAspect(e.target.value));
   const go = $('#gGo'); if (go) go.onclick = () => ({ story: genStory, montage: genMontage, music: genMusicOnly })[tab]().catch(err => { console.error(err); hideOverlay(); toast('Something went wrong: ' + err.message); });
@@ -1577,7 +1641,7 @@ async function genStory() {
   lines.forEach((line, i) => {
     const words = line.split(/\s+/).length, d = pace === 'auto' ? clamp(1.6 + words * .38, 2.5, 8) : +pace;
     let c;
-    if (vis.length) c = clipFromMedia(vis[i % vis.length], d, i, { b: 75, vig: .45, preset: 'custom', volume: .2 });
+    if (vis.length) c = clipFromMedia(vis[i % vis.length], d, i, { b: 75, vig: .45, preset: 'custom', volume: .2, ...(th.motion ? { motion: th.motion } : {}) });
     else { const pal = th.pal[i % th.pal.length]; c = newClip('bg', { out: d, bgStyle: th.bg, color: pal[0], color2: pal[1] }); }
     if (S.clips.length) { c.trType = th.tr; c.trDur = .6; }
     S.clips.push(c); made.push([c, line]);
@@ -1589,7 +1653,7 @@ async function genStory() {
     let size = clamp(Math.round(5200 / (txt.length + 18)), 60, 170);
     const isTitle = i === 0 && made.length > 1; if (isTitle) size = Math.round(size * 1.15); if (H > W) size = Math.round(size * 1.3);
     const { upper, ...style } = th.text;
-    S.overlays.push(newOverlay('text', { ...style, text: txt, start: st, dur: Math.max(.6, end - st), size, x: 50, y: 50, wrap: 82, animIn: isTitle && th.anim !== 'words' ? 'pop' : th.anim, animOut: 'fade', loop: th.loop || 'none' }));
+    S.overlays.push(newOverlay('text', { ...style, text: txt, start: st, dur: Math.max(.6, end - st), size, x: 50, y: 50, wrap: 82, animIn: isTitle && th.hook ? th.hook : isTitle && !['words', 'karaoke', 'popwords'].includes(th.anim) ? 'pop' : th.anim, animOut: 'fade', loop: th.loop || 'none' }));
   });
   layout();
   const total = S.total - offset;
@@ -1604,7 +1668,7 @@ async function genStory() {
 async function genMontage() {
   const vis = visualMedia(); if (!vis.length) return;
   const music = $('#mMusic').value, pace = $('#mPace').value, look = $('#mLook').value, trSel = $('#mTr').value, title = $('#mTitle').value.trim(), outro = $('#mOutro').value.trim();
-  const beat = $('#mBeat').checked, fill = $('#mFill').checked, shuffle = $('#mShuffle').checked, mode = $('#gMode').value;
+  const beat = $('#mBeat').checked, fill = $('#mFill').checked, shuffle = $('#mShuffle').checked, punch = $('#mPunch').checked, mode = $('#gMode').value;
   const P = { slow: 4, medium: 2.5, fast: 1.3 }[pace];
   const order = [...vis]; if (shuffle) order.sort(() => Math.random() - .5);
   busy('Editing your montage…');
@@ -1629,12 +1693,13 @@ async function genMontage() {
     if (fill && acc + d > target) d = Math.max(.8, target - acc);
     const c = clipFromMedia(order[i % order.length], d, i, { volume: mus ? .15 : 1 });
     Object.assign(c, LOOKS[look], { preset: look });
+    if (punch && (c.kind === 'video' || i % 2)) c.motion = 'punch';
     const tr = trSel === 'mixed' ? TR_MIXED[i % TR_MIXED.length] : trSel;
     if (S.clips.length && tr !== 'none') { c.trType = tr; c.trDur = trD; }
     S.clips.push(c); acc += len(c) - (c.trType !== 'none' && S.clips.length > 1 ? trD : 0);
   }
   layout();
-  if (title) { const first = S.clips.find(c => c.start >= offset - .01); S.overlays.push(newOverlay('text', { ...TEXT_PRESETS.Title, text: title, start: offset + .2, dur: Math.max(1.5, Math.min(3.5, first ? len(first) : 3)) })); }
+  if (title) { const first = S.clips.find(c => c.start >= offset - .01); S.overlays.push(newOverlay('text', { ...TEXT_PRESETS.Hook, text: title.toUpperCase(), start: offset + .1, dur: Math.max(1.5, Math.min(3.5, first ? len(first) : 3)) })); }
   if (outro) {
     const c = newClip('bg', { bgStyle: 'aurora', color: '#6c3bd1', color2: '#00d4ff', out: 3, trType: 'black', trDur: .6 });
     S.clips.push(c); layout();
@@ -1698,7 +1763,7 @@ window.addEventListener('drop', e => { if (e.dataTransfer.files.length) importFi
 $('#panel').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
-  if (d.add) addToTimeline(media(+d.add)); else if (d.pip) addToTimeline(media(+d.pip), true); else if (d.rm) removeMedia(+d.rm);
+  if (d.add) addToTimeline(media(+d.add)); else if (d.pip) addToTimeline(media(+d.pip), true); else if (d.split) addToTimeline(media(+d.split), 'split'); else if (d.rm) removeMedia(+d.rm);
   else if (d.rec) record(d.rec); else if (d.text) addText(d.text); else if (d.bg) addBg(d.bg);
   else if (d.emoji) addSticker(d.emoji); else if (d.mood) genSoundtrack(d.mood);
 });
@@ -1735,6 +1800,7 @@ document.addEventListener('visibilitychange', () => {
 new ResizeObserver(fitCanvas).observe($('#wrap'));
 new ResizeObserver(() => renderTL()).observe($('#tl'));
 sizeBuffers(); setTool(mobile() ? null : 'media'); renderAll();
+if (document.fonts) Promise.all(['Anton', '"Bebas Neue"'].map(f => document.fonts.load('40px ' + f).catch(() => {}))).then(() => { if (!S.playing) draw(); });
 loadProject().then(() => { if (!S.clips.length && !S.overlays.length) openStart(); });
 </script>
 </body>
