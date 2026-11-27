@@ -8,6 +8,7 @@ A video editor and video generator that runs entirely in your browser. It's one 
 - **Text → Video:** write one line per scene. Clipforge designs each scene with an animated background, animated text, transitions and music. It comes with 13 templates, including trending formats (Year recap, Loading 0→100%, Before/After, Top 5, POV, Holiday) plus Birthday, Travel, Motivation, Product promo, Channel intro, Fun facts and Love note, and 11 visual styles.
 - **Auto-edit my clips:** turns your photos and videos into a montage. It picks highlights, cuts on the beat of the music, and adds camera motion, a color look, transitions and titles.
 - **Music:** creates an original, royalty-free soundtrack (Upbeat, Chill, Epic or Ambient) at any length.
+- **Sound effects, added for you:** whooshes on transitions, a slam on the opening hook, and accents that fit each template (a camera shutter for each month of a year recap, a drum roll before #1, and so on).
 
 ## 🎬 Edit
 - Timeline with video, overlay and audio tracks (extra rows appear automatically)
@@ -19,6 +20,8 @@ A video editor and video generator that runs entirely in your browser. It's one 
 - Bold condensed fonts (Anton, Bebas Neue)
 - Emoji stickers, picture-in-picture, split screen, and animated backgrounds
 - Drag text and stickers directly on the preview
+- 35 built-in sound effects (whooshes, hits, risers, pops, dings, reactions), free to use with no credit needed. See [sfx/CREDITS.md](sfx/CREDITS.md)
+- Search thousands more free sound effects from [Openverse](https://openverse.org). Clipforge shows the credit line when a sound needs one
 - Record your camera, screen or a voiceover
 - Autosaves in your browser
 
@@ -38,6 +41,7 @@ It works on phones too: the tools move to a bottom bar and the panels slide up.
 - Export plays the video through in real time. Keep the tab open and visible while it runs.
 - Projects are saved in the browser you used. Clearing your browser data removes them.
 - Some color effects may not work in older versions of Safari.
+- Built-in sound effects and sound search need the website version (they don't load when you open the downloaded file directly).
 
 ## License
 MIT. See [LICENSE](LICENSE).

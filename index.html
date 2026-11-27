@@ -49,6 +49,13 @@ h4{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute
 h4:first-child{margin-top:4px}
 .help{color:var(--muted)}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sfxcat{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:10px 0 4px}
+.sfxgrid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.sfx{display:flex;min-width:0}.sfx button{border-radius:0;padding:5px 6px}.sfx button:first-child{border-radius:8px 0 0 8px;color:var(--muted)}
+.sfx button:last-child{flex:1;min-width:0;border-radius:0 8px 8px 0;border-left:0;text-align:left;overflow:hidden;text-overflow:ellipsis}
+.ovr{display:flex;gap:6px;align-items:center;padding:5px;border-radius:8px;background:var(--panel2);margin-bottom:5px}
+.ovr .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ovr small{display:block;color:var(--muted)}.ovr button{padding:2px 8px}
+.lic{font-size:10px;padding:1px 5px;border-radius:4px;background:#24803a;color:#fff;margin-right:4px}.lic.by{background:#a06a00}
 .tile{height:62px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:15px;padding:6px;text-align:center;overflow:hidden;white-space:normal;line-height:1.1}
 .tile small{display:block;font-size:11px;opacity:.8;margin-top:3px}
 .btn3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.btn3 button{padding:8px 4px;font-size:12px}
@@ -232,6 +239,13 @@ details.more[open]>summary::before{content:"－ "}
         <h4>Make a soundtrack</h4>
         <p class="help" style="margin-top:0">Original, royalty-free music, made to fit your video.</p>
         <div class="tiles" id="moodTiles"></div>
+        <h4>Sound effects</h4>
+        <p class="help" style="margin-top:0">Tap a sound to add it at the red line (its hit lands right on it). ▶ to listen.</p>
+        <div id="sfxTiles"></div>
+        <h4>Find more sounds</h4>
+        <p class="help" style="margin-top:0">Searches <a href="https://openverse.org" target="_blank" rel="noopener">Openverse</a> for free, openly licensed sound effects.</p>
+        <form class="row" id="ovForm" style="margin-top:0"><input id="ovQ" placeholder="e.g. rain, cat, door, crowd" style="flex:1;min-width:0"><button>🔍</button></form>
+        <div id="ovRes"></div>
         <h4>Your audio</h4>
         <div id="audioBin"></div>
         <div class="row"><button data-rec="mic">🎙 Record a voiceover</button></div>
@@ -401,7 +415,7 @@ async function loadProject() {
   try {
     const ms = await DB.all('media');
     ms.sort((a, b) => a.id - b.id);
-    for (const m of ms) addMediaBlob(m.blob, m.name, m.type, { id: m.id, noSave: true, generated: m.generated }).catch(() => {});
+    for (const m of ms) addMediaBlob(m.blob, m.name, m.type, { id: m.id, noSave: true, generated: m.generated, sfx: m.sfx, credit: m.credit }).catch(() => {});
     const p = await DB.get('kv', 'project');
     if (p) {
       setAspect(p.W + 'x' + p.H, true);
@@ -458,9 +472,9 @@ function importFiles(files) {
 function addMediaBlob(blob, name, type, opts = {}) {
   const id = opts.id || uid++;
   uid = Math.max(uid, id + 1);
-  const m = { id, type, name, blob, url: URL.createObjectURL(blob), duration: 0, thumb: '', generated: !!opts.generated };
+  const m = { id, type, name, blob, url: URL.createObjectURL(blob), duration: 0, thumb: '', generated: !!opts.generated, sfx: opts.sfx || '', credit: opts.credit || '' };
   S.media.push(m); renderBin();
-  if (!opts.noSave) DB.put('media', { id, type, name, blob, generated: !!opts.generated }).catch(() => toast('Could not save this file for next time (browser storage full?)'));
+  if (!opts.noSave) DB.put('media', { id, type, name, blob, generated: !!opts.generated, sfx: opts.sfx || '', credit: opts.credit || '' }).catch(() => toast('Could not save this file for next time (browser storage full?)'));
   return new Promise((resolve, reject) => {
     let settled = false, el = null;
     const freeProbe = () => { if (el) { el.onerror = null; el.removeAttribute('src'); el.load(); el = null; } };
@@ -1024,6 +1038,7 @@ function openExport() {
     <div class="field"><label>Frame rate</label><select id="xF"><option value="30">30 fps</option><option value="60">60 fps</option><option value="24">24 fps (film)</option></select></div>
     </div>
     <div class="field"><label>File name</label><input id="xN" value="my-video"></div>
+    ${usedCredits().length ? `<div class="field"><label>Credits needed: paste these in your caption or description</label><textarea readonly rows="3" onclick="this.select()">${esc(usedCredits().join('\n'))}</textarea></div>` : ''}
     <p class="help">Export plays your video through once, so it takes ${fmt(S.total)}. Keep this tab open and visible until it finishes.</p>
     <div class="row"><button class="primary" id="xGo">Start export</button><button id="xCancel">Cancel</button></div>`);
   $('#xCancel').onclick = hideOverlay;
@@ -1148,8 +1163,8 @@ function mediaRow(m) {
     <button data-rm="${m.id}" title="Remove from library">×</button></div>`;
 }
 function renderBin() {
-  $('#bin').innerHTML = S.media.map(mediaRow).join('') || '<p class="help">Nothing here yet. Add files above, or record something.</p>';
-  $('#audioBin').innerHTML = S.media.filter(m => m.type === 'audio').map(mediaRow).join('') || '<p class="help">No music or voiceovers yet.</p>';
+  $('#bin').innerHTML = S.media.filter(m => !m.sfx).map(mediaRow).join('') || '<p class="help">Nothing here yet. Add files above, or record something.</p>';
+  $('#audioBin').innerHTML = S.media.filter(m => m.type === 'audio' && !m.sfx).map(mediaRow).join('') || '<p class="help">No music or voiceovers yet.</p>';
 }
 
 /* ================= UI: timeline ================= */
@@ -1507,17 +1522,17 @@ const THEMES = {
   media: { name: 'My photos & videos', useMedia: true, bg: 'aurora', pal: [['#6c3bd1', '#00d4ff']], text: { font: FONTS[1][0], bold: true, shadow: true, color: '#ffffff' }, anim: 'slideU', tr: 'fade' }
 };
 const TEMPLATES = [
-  { name: '📅 Year recap', theme: 'mediaViral', music: 'Upbeat', pace: '2', script: 'I feel like I didn\'t do much this year…\nJanuary\nFebruary\nMarch\nApril\nMay\nJune\nJuly\nAugust\nSeptember\nOctober\nNovember\nDecember\nTurns out it was a great year ✨' },
-  { name: '⏳ Loading 0→100%', theme: 'mediaViral', music: 'Upbeat', pace: '2', script: 'Loading… 0%\n25%\n50%\n75%\n100% ✨' },
-  { name: '🔁 Before / After', theme: 'mediaViral', music: 'Epic', pace: '3', script: 'Before 👇\nAfter ✨' },
-  { name: '🏆 Top 5', theme: 'viral', music: 'Upbeat', pace: 'auto', script: 'Top 5 things you need to try\n#5 Sunrise hikes\n#4 Street food tours\n#3 Night markets\n#2 Hidden beaches\n#1 Travelling solo ✈️' },
-  { name: '😈 POV', theme: 'viral', music: 'Epic', pace: 'auto', script: 'POV: you\'re the villain but…\nyou were right the whole time\nand now everyone knows it 😈' },
-  { name: '🎄 Holiday', theme: 'holiday', music: 'Chill', pace: 'auto', script: 'November 🍂\n👉 December 🎄\nThe lights are up\nHappy holidays ✨' },
-  { name: '🎂 Birthday', theme: 'party', music: 'Upbeat', script: 'Happy Birthday! 🎉\nAnother year of amazing adventures\nYou make every day brighter\nHere\'s to you! 🎂' },
+  { name: '📅 Year recap', sceneSfx: 'camera-shutter', endSfx: 'sparkle', theme: 'mediaViral', music: 'Upbeat', pace: '2', script: 'I feel like I didn\'t do much this year…\nJanuary\nFebruary\nMarch\nApril\nMay\nJune\nJuly\nAugust\nSeptember\nOctober\nNovember\nDecember\nTurns out it was a great year ✨' },
+  { name: '⏳ Loading 0→100%', sceneSfx: 'pop', endSfx: 'ding', theme: 'mediaViral', music: 'Upbeat', pace: '2', script: 'Loading… 0%\n25%\n50%\n75%\n100% ✨' },
+  { name: '🔁 Before / After', endSfx: 'sting', theme: 'mediaViral', music: 'Epic', pace: '3', script: 'Before 👇\nAfter ✨' },
+  { name: '🏆 Top 5', endSfx: 'drum-roll', theme: 'viral', music: 'Upbeat', pace: 'auto', script: 'Top 5 things you need to try\n#5 Sunrise hikes\n#4 Street food tours\n#3 Night markets\n#2 Hidden beaches\n#1 Travelling solo ✈️' },
+  { name: '😈 POV', endSfx: 'bass-drop', theme: 'viral', music: 'Epic', pace: 'auto', script: 'POV: you\'re the villain but…\nyou were right the whole time\nand now everyone knows it 😈' },
+  { name: '🎄 Holiday', sceneSfx: 'sparkle', theme: 'holiday', music: 'Chill', pace: 'auto', script: 'November 🍂\n👉 December 🎄\nThe lights are up\nHappy holidays ✨' },
+  { name: '🎂 Birthday', endSfx: 'party-popper', theme: 'party', music: 'Upbeat', script: 'Happy Birthday! 🎉\nAnother year of amazing adventures\nYou make every day brighter\nHere\'s to you! 🎂' },
   { name: '✈️ Travel', theme: 'media', music: 'Upbeat', script: 'Summer Trip\nNew places\nNew faces\nMemories for life ✈️' },
   { name: '💪 Motivation', theme: 'minimal', music: 'Epic', script: 'Start where you are.\nUse what you have.\nDo what you can.\nKeep going.' },
   { name: '🛍 Product promo', theme: 'bold', music: 'Upbeat', script: 'Meet the all-new Nova\nFaster than ever\nDesigned around you\nAvailable now' },
-  { name: '📺 Channel intro', theme: 'synth', music: 'Epic', script: 'Welcome back\nto the channel\nLet\'s get into it' },
+  { name: '📺 Channel intro', endSfx: 'impact', theme: 'synth', music: 'Epic', script: 'Welcome back\nto the channel\nLet\'s get into it' },
   { name: '🧠 Fun facts', theme: 'ocean', music: 'Chill', script: 'Did you know?\nOctopuses have three hearts\nHoney never spoils\nBananas are berries — strawberries are not' },
   { name: '💌 Love note', theme: 'bokeh', music: 'Ambient', script: 'For you\nEvery moment with you is my favourite\nThank you for everything ❤️' }
 ];
@@ -1526,7 +1541,7 @@ const opt = (arr, sel) => arr.map(([v, l]) => `<option value="${esc(v)}" ${v ===
 let genTab = 'story';
 function openGenerator(tab = genTab) {
   genTab = tab; pause();
-  const vis = visualMedia(), auds = S.media.filter(m => m.type === 'audio' && m.duration);
+  const vis = visualMedia(), auds = S.media.filter(m => m.type === 'audio' && m.duration && !m.sfx && !m.credit);
   const moodOpts = Object.keys(MOODS).map(k => [k, k]);
   const aspectSel = `<div class="field"><label>Format</label><select id="gAspect">${opt(ASPECTS, W + 'x' + H)}</select></div>`;
   const modeSel = `<div class="field"><label>Put it</label><select id="gMode"><option value="replace">Replace my timeline</option><option value="append">Add after what's there</option></select></div>`;
@@ -1542,6 +1557,7 @@ function openGenerator(tab = genTab) {
     <details><summary>More options</summary><div class="grid2">
       <div class="field"><label>Time per scene</label><select id="gPace">${opt([['auto', 'Automatic (by length)'], ['2', '2 seconds'], ['3', '3 seconds'], ['4', '4 seconds'], ['6', '6 seconds']], 'auto')}</select></div>
       ${aspectSel}${modeSel}</div></details>
+    <div class="field chk"><label><input type="checkbox" id="gSfx" checked> Add sound effects (whooshes, hits, pops)</label></div>
     <div class="row"><button class="magic" id="gGo">✨ Make my video</button><button id="gClose">Cancel</button></div>`;
   else if (tab === 'montage') body = vis.length ? `
     <p class="help" style="margin-top:0">Using <b id="mCount">${vis.length}</b> photo(s) &amp; video(s) from your library. <button id="mAdd" style="padding:2px 8px">＋ Add more</button></p>
@@ -1560,6 +1576,7 @@ function openGenerator(tab = genTab) {
       <div class="field chk"><label><input type="checkbox" id="mShuffle"> Shuffle order</label></div>
       <div class="field chk"><label><input type="checkbox" id="mPunch" checked> Punch zoom on every cut</label></div>
     </details>
+    <div class="field chk"><label><input type="checkbox" id="mSfx" checked> Add sound effects (whooshes, hits)</label></div>
     <div class="row"><button class="magic" id="gGo">✨ Make my montage</button><button id="gClose">Cancel</button></div>`
     : `<div data-needs-media><button class="bigpick" id="mAdd">＋ Choose photos &amp; videos</button>
        <p class="help">Pick a few (3 or more works best). Clipforge picks the best parts, cuts them to music and adds a look and transitions.</p></div>
@@ -1635,7 +1652,7 @@ function finishGen(msg) { hideOverlay(); S.sel = null; cleanupGenerated(); rende
 async function genStory() {
   const lines = $('#gScript').value.split('\n').map(s => s.trim()).filter(Boolean);
   if (!lines.length) return toast('Write at least one line (or pick a template)');
-  const th = THEMES[$('#gTheme').value], music = $('#gMusic').value, pace = $('#gPace').value, mode = $('#gMode').value;
+  const th = THEMES[$('#gTheme').value], music = $('#gMusic').value, pace = $('#gPace').value, mode = $('#gMode').value, sfxOn = $('#gSfx').checked;
   const vis = th.useMedia ? visualMedia() : [];
   const offset = startGen(mode), made = [];
   lines.forEach((line, i) => {
@@ -1663,12 +1680,13 @@ async function genStory() {
     else { busy('Composing ' + music.toLowerCase() + ' music…'); m = await makeMusic(music, total + .5); }
     if (m) S.audios.push({ id: uid++, mid: m.id, start: offset, in: 0, out: Math.min(m.duration, total), volume: .8, fi: .3, fo: 2 });
   }
+  if (sfxOn) { busy('Adding sound effects…'); const script = lines.join('\n'); await autoSfx(made.map(x => x[0]), TEMPLATES.find(t => t.script.split('\n').map(s => s.trim()).filter(Boolean).join('\n') === script)); }
   finishGen();
 }
 async function genMontage() {
   const vis = visualMedia(); if (!vis.length) return;
   const music = $('#mMusic').value, pace = $('#mPace').value, look = $('#mLook').value, trSel = $('#mTr').value, title = $('#mTitle').value.trim(), outro = $('#mOutro').value.trim();
-  const beat = $('#mBeat').checked, fill = $('#mFill').checked, shuffle = $('#mShuffle').checked, punch = $('#mPunch').checked, mode = $('#gMode').value;
+  const sfxOn = $('#mSfx').checked, beat = $('#mBeat').checked, fill = $('#mFill').checked, shuffle = $('#mShuffle').checked, punch = $('#mPunch').checked, mode = $('#gMode').value;
   const P = { slow: 4, medium: 2.5, fast: 1.3 }[pace];
   const order = [...vis]; if (shuffle) order.sort(() => Math.random() - .5);
   busy('Editing your montage…');
@@ -1707,6 +1725,7 @@ async function genMontage() {
   }
   layout();
   if (mus) S.audios.push({ id: uid++, mid: mus.id, start: offset, in: 0, out: Math.min(mus.duration, S.total - offset), volume: .9, fi: .2, fo: 2 });
+  if (sfxOn) { busy('Adding sound effects…'); const made = S.clips.filter(c => c.start >= offset - .01); await autoSfx(made, outro ? { endSfx: 'sting' } : null, true); }
   finishGen('Montage ready — press Play ▶');
 }
 async function genMusicOnly() {
@@ -1717,10 +1736,85 @@ async function genMusicOnly() {
   finishGen('Music added');
 }
 
+/* ================= sound effects ================= */
+// [file, label, icon, group, seconds from the file's start to its hit]
+const SFX = [
+  ['whoosh-fast', 'Fast whoosh', '💨', 'Transitions', .30], ['whoosh-big', 'Big whoosh', '🌪', 'Transitions', .83], ['swish', 'Swish', '〰️', 'Transitions', .36],
+  ['whoosh-airy', 'Airy whoosh', '🌬', 'Transitions', 1.5], ['reverse-whoosh', 'Reverse whoosh', '⏪', 'Transitions', 1.34], ['glitch', 'Glitch', '📺', 'Transitions', .05],
+  ['glitch-burst', 'Glitch burst', '👾', 'Transitions', .34], ['page-flip', 'Page flip', '📖', 'Transitions', .33],
+  ['title-slam', 'Title slam', '🔨', 'Hits', .2], ['impact', 'Impact', '💥', 'Hits', .25], ['boom', 'Boom', '💣', 'Hits', .13], ['braam', 'Braam', '🎺', 'Hits', .04],
+  ['bass-drop', 'Bass drop', '🔊', 'Hits', .41], ['sting', 'Reveal sting', '🎇', 'Hits', .65],
+  ['riser', 'Riser', '📈', 'Build-ups', 2.17], ['air-riser', 'Air riser', '🚀', 'Build-ups', 2.45], ['drum-roll', 'Drum roll', '🥁', 'Build-ups', 3.43],
+  ['heartbeat', 'Heartbeat', '💓', 'Build-ups', 0], ['tick-tock', 'Tick tock', '⏱', 'Build-ups', 0],
+  ['pop', 'Pop', '🫧', 'Pops & dings', .02], ['mouth-pop', 'Mouth pop', '👄', 'Pops & dings', .01], ['party-popper', 'Party popper', '🎉', 'Pops & dings', .12],
+  ['ding', 'Ding', '🔔', 'Pops & dings', .02], ['sparkle', 'Sparkle', '✨', 'Pops & dings', .05], ['magic', 'Magic', '🪄', 'Pops & dings', .51],
+  ['boing', 'Boing', '🤸', 'Pops & dings', .01], ['camera-shutter', 'Camera', '📸', 'Pops & dings', .07], ['keyboard', 'Key click', '⌨️', 'Pops & dings', .02],
+  ['clapperboard', 'Clapperboard', '🎬', 'Pops & dings', .02], ['cha-ching', 'Cha-ching', '💰', 'Pops & dings', 2.2], ['record-scratch', 'Record scratch', '💿', 'Pops & dings', .82],
+  ['gasp', 'Gasp', '😮', 'Reactions', .29], ['laugh', 'Laugh', '😂', 'Reactions', .73], ['applause', 'Applause', '👏', 'Reactions', .91], ['cheer', 'Cheer', '🙌', 'Reactions', 1.62]
+];
+const SFX_BY = Object.fromEntries(SFX.map(r => [r[0], r]));
+const TR_SFX = { whip: 'whoosh-fast', slide: 'swish', slideUp: 'swish', wipe: 'swish', zoom: 'whoosh-big', zoomBlur: 'whoosh-big', glitch: 'glitch', circle: 'whoosh-airy', blur: 'whoosh-airy', white: 'camera-shutter' };
+const sfxLoading = new Map();
+function sfxMedia(key) { // one library entry per effect, shared by every use
+  const have = S.media.find(m => m.sfx === key && m.duration); if (have) return Promise.resolve(have);
+  if (!sfxLoading.has(key)) sfxLoading.set(key, fetch('sfx/' + key + '.m4a').then(r => { if (!r.ok) throw new Error('missing'); return r.blob(); })
+    .then(b => addMediaBlob(b, 'Effect – ' + SFX_BY[key][1], 'audio', { generated: true, sfx: key })).finally(() => sfxLoading.delete(key)));
+  return sfxLoading.get(key);
+}
+async function placeSfx(key, at, volume = .9) { // lines the sound's hit up with `at`
+  const m = await sfxMedia(key), a = { id: uid++, mid: m.id, start: Math.max(0, at - SFX_BY[key][4]), in: 0, out: m.duration, volume, fi: 0, fo: 0 };
+  S.audios.push(a); return a;
+}
+async function addSfxNow(key) {
+  try { const at = S.t >= S.total ? 0 : S.t; const m = await sfxMedia(key); commit(); const a = await placeSfx(key, at, 1); S.sel = { k: 'a', id: a.id }; layout(); renderTL(); renderInspector(); seek(S.t); toast(SFX_BY[key][1] + ' added'); }
+  catch (e) { toast(location.protocol === 'file:' ? 'Sound effects work on the website version of Clipforge' : 'Could not load that sound'); }
+}
+let prevAudio = null;
+function previewSound(url) { try { if (prevAudio) prevAudio.pause(); prevAudio = new Audio(url); prevAudio.volume = .8; prevAudio.play().catch(() => toast('Could not play that sound')); } catch (e) {} }
+async function autoSfx(made, tpl, quiet) { // whooshes on transitions, a slam on the hook, template accents
+  const tasks = [], hookDone = new Set();
+  for (const c of made) if (c._tr > 0 && TR_SFX[c.trType]) tasks.push([TR_SFX[c.trType], c.start + c._tr / 2, quiet ? .55 : .75]);
+  for (const o of S.overlays) if (o.animIn === 'slam' && made.some(c => o.start >= c.start && o.start < c.start + len(c))) { tasks.push(['title-slam', o.start + .22, 1]); hookDone.add(o); }
+  if (tpl) {
+    const texts = S.overlays.filter(o => o.type === 'text' && made.some(c => o.start >= c.start && o.start < c.start + len(c)));
+    texts.forEach((o, i) => { if (tpl.sceneSfx && i > 0 && !(tpl.endSfx && i === texts.length - 1)) tasks.push([tpl.sceneSfx, o.start + .05, .8]); });
+    if (tpl.endSfx && texts.length) tasks.push([tpl.endSfx, texts[texts.length - 1].start + .05, .9]);
+    if (tpl.sceneSfx) for (let i = tasks.length - 1; i >= 0; i--) if (Object.values(TR_SFX).includes(tasks[i][0]) && !['title-slam'].includes(tasks[i][0]) && tpl.sceneSfx !== tasks[i][0]) tasks.splice(i, 1); // template accents replace whooshes
+  }
+  try { for (const [k, t, v] of tasks) await placeSfx(k, t, v); }
+  catch (e) { toast('Sound effects skipped (they need the website version)'); }
+}
+document.querySelector('#sfxTiles').innerHTML = [...new Set(SFX.map(r => r[3]))].map(g => `<div class="sfxcat">${g}</div><div class="sfxgrid">${SFX.filter(r => r[3] === g).map(([k, l, ic]) =>
+  `<div class="sfx"><button data-sfxplay="${k}" title="Listen">▶</button><button data-sfx="${k}" title="Add ${esc(l)}">${ic} ${esc(l)}</button></div>`).join('')}</div>`).join('');
+let ovResults = [];
+$('#ovForm').onsubmit = async e => {
+  e.preventDefault(); const q = $('#ovQ').value.trim(); if (!q) return;
+  $('#ovRes').innerHTML = '<p class="help"><span class="spin"></span>Searching…</p>';
+  try {
+    const r = await fetch('https://api.openverse.org/v1/audio/?' + new URLSearchParams({ q, license: 'cc0,by', page_size: 20, mature: 'false' }));
+    if (!r.ok) throw new Error(r.status === 429 ? 'Too many searches, wait a minute' : 'Search failed');
+    ovResults = (await r.json()).results.filter(x => x.url && (!x.duration || x.duration < 60000)).slice(0, 12);
+    $('#ovRes').innerHTML = ovResults.map((x, i) => `<div class="ovr"><button data-ovplay="${i}" title="Listen">▶</button><div class="nm" title="${esc(x.title)}">${esc(x.title)}<small><span class="lic ${x.license === 'cc0' ? '' : 'by'}">${x.license === 'cc0' ? 'Free' : 'Credit needed'}</span>${x.duration ? (x.duration / 1000).toFixed(1) + 's · ' : ''}${esc(x.creator || '')}</small></div><button data-ovadd="${i}" title="Add at the red line">＋</button></div>`).join('')
+      || '<p class="help">No sounds found. Try a simpler word.</p>';
+  } catch (err) { $('#ovRes').innerHTML = `<p class="help">${esc(err.message === 'Failed to fetch' ? 'Could not reach Openverse. Check your internet.' : err.message)}</p>`; }
+};
+async function addOpenverse(x) {
+  const at = S.t >= S.total ? 0 : S.t; toast('Downloading “' + x.title + '”…');
+  try {
+    const b = await (await fetch(x.url)).blob();
+    const credit = x.license === 'cc0' ? '' : (x.attribution || `“${x.title}” by ${x.creator} (${x.license_url})`);
+    const m = await addMediaBlob(b, x.title, 'audio', { credit });
+    commit(); const a = { id: uid++, mid: m.id, start: at, in: 0, out: m.duration, volume: 1, fi: 0, fo: 0 };
+    S.audios.push(a); S.sel = { k: 'a', id: a.id }; layout(); renderTL(); renderInspector(); seek(S.t);
+    toast(credit ? 'Added. This sound needs a credit: you\'ll see it when you export.' : 'Added');
+  } catch (e) { toast('Could not download that sound'); }
+}
+function usedCredits() { return [...new Set(S.audios.map(a => media(a.mid)?.credit).filter(Boolean))]; }
+
 /* ================= wiring ================= */
 function renderAll() { renderBin(); renderTL(); renderInspector(); fitCanvas(); seek(S.t); }
 const mobile = () => matchMedia('(max-width:860px)').matches;
-const TOOL_NAMES = { media: 'Media', text: 'Text', stickers: 'Stickers', bg: 'Backdrops', music: 'Music' };
+const TOOL_NAMES = { media: 'Media', text: 'Text', stickers: 'Stickers', bg: 'Backdrops', music: 'Music & sounds' };
 let tool = null;
 function setTool(t) {
   tool = t;
@@ -1766,6 +1860,8 @@ $('#panel').addEventListener('click', e => {
   if (d.add) addToTimeline(media(+d.add)); else if (d.pip) addToTimeline(media(+d.pip), true); else if (d.split) addToTimeline(media(+d.split), 'split'); else if (d.rm) removeMedia(+d.rm);
   else if (d.rec) record(d.rec); else if (d.text) addText(d.text); else if (d.bg) addBg(d.bg);
   else if (d.emoji) addSticker(d.emoji); else if (d.mood) genSoundtrack(d.mood);
+  else if (d.sfx) addSfxNow(d.sfx); else if (d.sfxplay) previewSound('sfx/' + d.sfxplay + '.m4a');
+  else if (d.ovplay) previewSound(ovResults[+d.ovplay].url); else if (d.ovadd) addOpenverse(ovResults[+d.ovadd]);
 });
 $('#homeBtn').onclick = openStart;
 $('#genBtn').onclick = () => openGenerator();
