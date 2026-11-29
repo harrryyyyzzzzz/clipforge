@@ -1932,7 +1932,7 @@ self.onmessage = async ({ data }) => {
 };`;
 const SHORTS = { pick: null, worker: null, data: new Map() }; // data: media id → { words, rms, list, made }
 const longMedia = () => S.media.filter(m => (m.type === 'video' || m.type === 'audio') && m.duration >= 45 && !m.generated && !m.sfx && !m.credit);
-const SENT_END = /[.?!]["')\]]?$/;
+const SENT_END = /[.?!]["')\]]?$/, ABBR = /^(mr|mrs|ms|dr|st|mt|jr|sr|vs|etc|no|rev|prof|gen|col|capt)\.$/i, isEnd = w => SENT_END.test(w) && !ABBR.test(w);
 const HOOK_WORDS = /\b(secret|mistake|never|always|biggest|worst|best|truth|nobody|everyone|stop|wrong|why|how|what if|imagine|crazy|insane|honestly|problem|money|million|billion|lesson|realized|changed|hack|trick|most people)\b/i;
 const BACKREF = /^(and|so|but|because|or|also|then|that|this|it|it's|which|he|she|they|them|those|these|yeah|right|exactly|like i said|as i said)\b/i;
 const TOC = /\b(today we('| a)re going to|in this (episode|video|course|lesson|talk)|welcome (back )?to|let's get started|before we (start|begin)|first of all|agenda|subscribe)\b/i;
@@ -1964,7 +1964,7 @@ function scoreRange(sents, i, j, rms) {
 }
 function findMoments(words, rms, total) {
   const sents = []; let cur = [];
-  words.forEach((w, i) => { cur.push(w); const gap = words[i + 1] ? words[i + 1].s - w.e : 9; if (SENT_END.test(w.w) || gap > 1.2) { sents.push(cur); cur = []; } });
+  words.forEach((w, i) => { cur.push(w); const gap = words[i + 1] ? words[i + 1].s - w.e : 9; if (isEnd(w.w) || gap > 1.2) { sents.push(cur); cur = []; } });
   if (cur.length) sents.push(cur);
   const ss = sents.map(ws => ({ s: ws[0].s, e: ws[ws.length - 1].e, text: ws.map(w => w.w).join(' ') }));
   const cands = [];
@@ -2116,12 +2116,15 @@ const LV_SHELVES = [
   ['🌍 Around the World', 'title:("Myths and Legends Around the World")', 'titleSorter asc'],
   ['🏛 Greek & Roman', 'greek* OR roman*'], ['⚔️ Norse', 'norse* OR viking* OR asgard'], ['☘️ Celtic', 'celtic* OR irish OR welsh'],
   ['🗾 Japan', 'japan*'], ['🐉 China', 'chin*'], ['🪷 India', 'title:(jataka OR panchatantra OR ramayana OR mahabharata OR vikramaditya) OR (title:(hindu* OR "old india" OR "from india" OR "of india" OR santal OR bengal* OR "indian fairy" OR "indian myth") AND title:(tale* OR myth* OR legend* OR folk* OR fairy* OR stories) AND NOT title:american)'], ['𓂀 Egypt', 'egypt*'],
-  ['🌍 Africa', 'africa*'], ['🦅 Native American', 'sioux OR (indian AND (american OR legends OR why)) OR alaska OR plains'], ['🌺 Hawaii', 'hawaii*'], ['🧚 Fairy tales', 'fairy']
+  ['🌍 Africa', 'africa*'], ['🦅 Native American', 'sioux OR (indian AND (american OR legends OR why)) OR alaska OR plains'], ['🌺 Hawaii', 'hawaii*'], ['🧚 Fairy tales', 'fairy'],
+  ['✝️ Theology & faith', 'subject:(theology OR apologetics OR devotional OR sermons OR mysticism) OR (creator:(augustine OR spurgeon OR kempis OR "andrew murray" OR bunyan OR wesley OR "jonathan edwards") AND NOT subject:(fiction OR novel)) OR (creator:chesterton AND title:(orthodoxy OR "everlasting man" OR heretics)) OR title:(pensees OR "practice of the presence")'],
+  ['📜 Sacred texts', 'title:("bhagavad gita" OR upanishad* OR dhammapada OR "tao te ching" OR daodejing OR koran OR quran OR psalms OR proverbs OR "book of job" OR gospel* OR ecclesiastes)']
 ];
+const LV_NOTICE = /libr\w*\s*vox|public domain|volunteer|\.org\b|(read|recorded|recording) by|this recording|for more information/i;
 const LV = { q: null, books: [], book: null, chapters: [] };
 const lvFetch = async url => { const r = await fetch(url); if (!r.ok) throw new Error('archive.org is not responding'); return r.json(); };
 async function lvSearch(term, label, sort) {
-  const q = term.startsWith('title:') ? term : `title:(${term}) AND title:(myth* OR legend* OR tale* OR folk* OR fairy* OR stories OR hero*)`;
+  const q = /^(title|subject):/.test(term) ? term : `title:(${term}) AND title:(myth* OR legend* OR tale* OR folk* OR fairy* OR stories OR hero*)`;
   const u = 'https://archive.org/advancedsearch.php?' + new URLSearchParams({ q: `collection:librivoxaudio AND (${q})`, 'fl[]': 'identifier', rows: 40, output: 'json' })
     + '&fl[]=title&fl[]=creator&fl[]=downloads&sort[]=' + encodeURIComponent(sort || 'downloads desc');
   LV.q = label; LV.books = (await lvFetch(u)).response.docs; LV.book = null;
@@ -2131,7 +2134,7 @@ async function lvSearch(term, label, sort) {
 async function lvOpenBook(id) {
   const d = await lvFetch('https://archive.org/metadata/' + encodeURIComponent(id));
   LV.book = { id, title: d.metadata.title, author: [].concat(d.metadata.creator || 'Various').join(', ') };
-  LV.chapters = d.files.filter(f => /_64kb\.mp3$/.test(f.name)).map(f => ({ name: f.name, title: String(f.title || f.name).replace(/^\d+\s*-\s*/, ''), len: +f.length || 0, track: parseInt(f.track) || 0, author: f.creator || '' }))
+  LV.chapters = d.files.filter(f => /_64kb\.mp3$/.test(f.name)).map(f => ({ name: f.name, title: String(f.title || f.name).replace(/^\d+\s*-\s*/, ''), len: String(f.length || 0).split(':').reduce((t, v) => t * 60 + (+v || 0), 0), track: parseInt(f.track) || 0, author: f.creator || '' }))
     .sort((a, b) => a.track - b.track || a.name.localeCompare(b.name));
   openBooks();
 }
@@ -2147,8 +2150,10 @@ function openBooks() {
     <p class="help">Press ▶ to hear the reader first: voices and recording quality vary between volunteers.</p>
     <div class="shl">${LV.chapters.map((c, i) => `<div class="shi"><div class="shh"><b>${esc(c.title)}</b><span>${fmt(c.len)}</span></div>${c.author ? `<div class="help" style="margin:2px 0 6px">${esc(c.author)}</div>` : ''}
       <div class="row"><button data-lvplay="${i}">▶ Listen</button><button class="magic" data-lvuse="${i}">✨ Make a story video</button></div></div>`).join('') || '<p class="help">No chapters found in this book.</p>'}</div>
-    <div class="grid2"><div class="field"><label>How much of the story</label><select id="lvPart">${opt([['60', 'About 1 minute'], ['120', 'About 2 minutes'], ['180', 'About 3 minutes'], ['300', 'About 5 minutes'], ['900', 'The whole story (up to 15 min)']], LV.part || '120')}</select></div>
-      <div class="field"><label>Style</label><select id="lvStyle">${opt([['storybook', 'Storybook myth (painted night)'], ['collage', 'Paper collage'], ['chalk', 'Chalkboard']], LV.style || 'storybook')}</select></div></div>
+    <div class="grid2"><div class="field"><label>How much of the story</label><select id="lvPart">${opt([['50', '50 seconds (reel)'], ['60', 'About 1 minute'], ['120', 'About 2 minutes'], ['180', 'About 3 minutes'], ['300', 'About 5 minutes'], ['900', 'The whole story (up to 15 min)']], LV.part || '120')}</select></div>
+      <div class="field"><label>Start from</label><select id="lvFrom">${opt([['start', 'The beginning'], ['best', 'The strongest passage (listens to it all)']], LV.from || 'start')}</select></div>
+      <div class="field"><label>Style</label><select id="lvStyle">${opt([['storybook', 'Storybook myth (painted night)'], ['collage', 'Paper collage'], ['chalk', 'Chalkboard'], ['poster', 'Bold type poster']], LV.style || 'storybook')}</select></div>
+      <div class="field"><label>Format</label><select id="lvAspect">${opt(ASPECTS, W + 'x' + H)}</select></div></div>
     <div class="field chk"><label><input type="checkbox" id="lvMusic" ${LV.music === false ? '' : 'checked'}> Soft background music under the voice</label></div>
     <div class="row"><button id="gClose">Close</button></div>`;
   showOverlay(genTabs('book') + body, true);
@@ -2159,7 +2164,8 @@ function openBooks() {
   if ($('#lvForm')) $('#lvForm').onsubmit = e => { e.preventDefault(); const t = $('#lvQ').value.trim().replace(/[^\p{L}\p{N}\s'-]/gu, ''); if (t) lvSearch(`title:(${t}) OR creator:(${t}) OR subject:(${t})`, '🔎 ' + t).catch(fail); };
   document.querySelectorAll('[data-lvb]').forEach(b => b.onclick = () => { b.style.opacity = .5; lvOpenBook(LV.books[+b.dataset.lvb].identifier).catch(fail); });
   if ($('#lvBack')) $('#lvBack').onclick = () => { LV.book = null; openBooks(); };
-  ['lvPart', 'lvStyle'].forEach(k => { const el = $('#' + k); if (el) el.onchange = () => LV[k.slice(2).toLowerCase()] = el.value; });
+  if ($('#lvAspect')) $('#lvAspect').onchange = e => setAspect(e.target.value);
+  ['lvPart', 'lvStyle', 'lvFrom'].forEach(k => { const el = $('#' + k); if (el) el.onchange = () => LV[k.slice(2).toLowerCase()] = el.value; });
   if ($('#lvMusic')) $('#lvMusic').onchange = e => LV.music = e.target.checked;
   document.querySelectorAll('[data-lvplay]').forEach(b => b.onclick = () => {
     const c = LV.chapters[+b.dataset.lvplay], again = listenEl && listenEl._c === c; stopListen(); if (again) return;
@@ -2168,7 +2174,7 @@ function openBooks() {
   document.querySelectorAll('[data-lvuse]').forEach(b => b.onclick = () => { stopListen(); makeBookStory(LV.book, LV.chapters[+b.dataset.lvuse]).catch(e => { console.error(e); openBooks(); fail(e); }); });
 }
 async function makeBookStory(book, ch) {
-  const part = +(LV.part || 120), style = LV.style || 'storybook', th = THEMES[style];
+  const part = +(LV.part || 120), best = LV.from === 'best', style = LV.style || 'storybook', th = THEMES[style];
   showOverlay(`<h3><span class="spin"></span><span id="shMsg">Downloading the narration…</span></h3><progress id="shBar" value="0" max="1"></progress>
     <p class="help">Speech is recognised on your computer, so each line can appear exactly as it's read.</p><div class="row"><button id="shCancel">Cancel</button></div>`);
   let cancelled = false;
@@ -2180,8 +2186,8 @@ async function makeBookStory(book, ch) {
     m = await addMediaBlob(new File([blob], ch.title + '.mp3', { type: 'audio/mpeg' }), ch.title + '.mp3', 'audio');
   }
   let D = SHORTS.data.get(m.id);
-  if (!D || (D.upTo < Infinity && D.upTo < part + 75)) {
-    const upTo = part + 75 >= m.duration ? Infinity : part + 75; // the intro, the part and a little extra to finish the sentence
+  if (!D || (D.upTo < Infinity && (best || D.upTo < part + 75))) {
+    const upTo = best || part + 75 >= m.duration ? Infinity : part + 75; // the intro, the part and a little extra to finish the sentence
     const r = await transcribe(m, ASR_MODELS[0][0], (msg, p) => { const a = $('#shMsg'), b = $('#shBar'); if (a) a.textContent = msg.replace(/^Listening.*/, 'Listening to the story…'); if (b) b.value = p; }, upTo).catch(e => { if (e.message === 'cancelled') return null; throw e; });
     if (!r) return;
     D = { words: r.words, rms: r.rms, made: new Set(), upTo }; SHORTS.data.set(m.id, D);
@@ -2191,15 +2197,37 @@ async function makeBookStory(book, ch) {
   let i0 = 0;
   for (let i = 0; i < W8.length && W8[i].s < 60; i++) if (/libr\w*vox|domain\.?$|\.org\.?$/i.test(W8[i].w)) i0 = i + 1;
   const sents = []; let cur = [];
-  W8.forEach((w, i) => { if (i < i0) return; cur.push(w); if (SENT_END.test(w.w) || (W8[i + 1] && W8[i + 1].s - w.e > 1.2)) { sents.push(cur); cur = []; } });
+  W8.forEach((w, i) => { if (i < i0) return; cur.push(w); if (isEnd(w.w) || (W8[i + 1] && W8[i + 1].s - w.e > 1.2)) { sents.push(cur); cur = []; } });
   if (cur.length) sents.push(cur);
   const INTRO = /(read by|recording|libr\w*\s*vox|public domain|volunteer|\.org|chapter|section|collection|myths and legends)/i;
   while (sents.length > 1 && sents[0][0].s < 75 && INTRO.test(sents[0].map(w => w.w).join(' '))) sents.shift(); // LibriVox notice, title and reader announcement
   const endIdx = sents.findIndex(st => /^(end of|this recording)/i.test(st.map(w => w.w).join(' ')));
   if (endIdx > 0) sents.length = endIdx;
-  const t0 = Math.max(0, sents[0][0].s - .3); let keep = [];
-  for (const st of sents) { keep.push(st); if (st[st.length - 1].e - t0 >= part) break; }
-  const t1 = Math.min(m.duration, keep[keep.length - 1].slice(-1)[0].e + .8), L = t1 - t0;
+  // never keep a sentence that mentions LibriVox, the reader or the public-domain notice: stop before it
+  const bad = sents.findIndex(st => LV_NOTICE.test(st.map(w => w.w).join(' ')));
+  if (bad > 0) sents.length = bad; else if (bad === 0) sents.shift();
+  if (!sents.length) throw new Error('Only the LibriVox notice was found in this chapter');
+  // pick the sentences to keep: from the start, or the strongest stand-alone passage of about the chosen length
+  const span = (i, j) => sents[j][sents[j].length - 1].e - sents[i][0].s;
+  const fit = (i) => { let j = i; while (j + 1 < sents.length && span(i, j + 1) <= part + 5) j++; return j; };
+  let i1 = 0, j1 = fit(0);
+  if (best) {
+    const ss = sents.map(st => ({ s: st[0].s, e: st[st.length - 1].e, text: st.map(w => w.w).join(' ') }));
+    let top = -1;
+    for (let i = 0; i < ss.length; i++) {
+      const j = fit(i); if (span(i, j) < part * .8) continue;
+      const sc = scoreRange(ss, i, j, D.rms).score + (/\b(god|soul|faith|love|death|heaven|sin|pray\w*|believe|truth|eternal|heart|life)\b/i.test(ss[i].text) ? 6 : 0) - (i === 0 ? 4 : 0) - Math.abs(span(i, j) - part) * .6;
+      if (sc > top) { top = sc; i1 = i; j1 = j; }
+    }
+  }
+  let keep = sents.slice(i1, j1 + 1);
+  if (span(i1, j1) > part + 5) { // one very long sentence: end it at the last comma before the limit
+    const st = keep[0], lim = st[0].s + part; let k = st.findIndex(w => w.e > lim); if (k < 0) k = st.length;
+    let c = k - 1; while (c > 4 && !/[,;:]$/.test(st[c].w)) c--; keep = [st.slice(0, (c > 4 ? c : k - 1) + 1)];
+  }
+  const t0 = Math.max(0, keep[0][0].s - .3);
+  const lastW = keep[keep.length - 1].slice(-1)[0], nextW = W8[W8.indexOf(lastW) + 1];
+  const t1 = Math.min(m.duration, lastW.e + .8, nextW ? nextW.s - .05 : Infinity), L = t1 - t0;
   // pages: one sentence each, long sentences split at commas or every 14 words
   const pages = [];
   for (const st of keep) { let pg = []; st.forEach((w, k) => { pg.push(w); if (k === st.length - 1 || (pg.length >= 8 && /[,;:]$/.test(w.w)) || pg.length >= 14) { pages.push(pg); pg = []; } }); }
@@ -2216,16 +2244,17 @@ async function makeBookStory(book, ch) {
   layout();
   S.audios.push({ id: uid++, mid: m.id, start: 0, in: t0, out: t1, volume: 1, fi: .2, fo: 1 });
   const tall = H > W, { upper, ...style0 } = th.text, pos = th.pos || { x: 50, y: 78, wrap: 70 };
-  const name = ch.title.replace(/\s+-\s+[^-]+$/, ''), culture = (ch.title.match(/\s-\s([^-]+)$/) || [])[1];
+  const name = ch.title.replace(/\s+-\s+[^-]+$/, ''), culture = (ch.title.match(/\s-\s([^-]+)$/) || [])[1], who = String(book.author).split(/,| and /)[0].trim();
   S.overlays.push(newOverlay('text', { ...style0, ...(th.title || {}), text: name, start: .2, dur: Math.max(2.5, Math.min(cuts[1] || L, 6)), size: Math.round((tall ? 110 : 96) * (name.length > 28 ? .75 : 1)), ...(th.titlePos || { x: 50, y: 20, wrap: 80 }), ...(tall ? { x: 50, wrap: 86 } : {}), animIn: 'blur', animOut: 'fade' }));
-  if (culture) S.overlays.push(newOverlay('text', { ...TEXT_PRESETS['Tiny text'], text: culture.trim() + ' legend', size: tall ? 48 : 40, start: .6, dur: Math.max(2, Math.min(cuts[1] || L, 6) - .4), y: (th.titlePos ? th.titlePos.y : 20) + (tall ? 6 : 9), color: (th.title || {}).color || '#ffffff' }));
+  const bk = String(book.title).replace(/\s*\(.*?\)\s*/g, ' ').trim(), label = culture ? culture.trim() + ' legend' : [who && !/various|anonymous|none/i.test(who) ? who : '', bk.length < 28 && bk !== name ? bk : ''].filter(Boolean).join(' · ');
+  if (label) S.overlays.push(newOverlay('text', { ...TEXT_PRESETS['Tiny text'], text: label, size: tall ? 48 : 40, start: .6, dur: Math.max(2, Math.min(cuts[1] || L, 6) - .4), y: (th.titlePos ? th.titlePos.y : 20) + (tall ? 6 : 9), color: (th.title || {}).color || '#ffffff' }));
   pages.forEach((pg, k) => {
     const st = pg[0].s - t0, nx = pages[k + 1] ? pages[k + 1][0].s - t0 : L, txt = pg.map(w => w.w).join(' ');
     S.overlays.push(newOverlay('text', { ...style0, text: upper ? txt.toUpperCase() : txt, start: Math.max(0, st - .15), dur: Math.max(.6, nx - st), size: tall ? 66 : 54, x: tall ? 50 : pos.x, y: pos.y, wrap: tall ? 86 : pos.wrap,
       animIn: 'words', animOut: 'fade', wt: pg.map(w => Math.max(0, w.s - t0 - (st - .15) + .05)) }));
   });
   if (LV.music !== false) { busy('Adding soft music…'); const mu = await makeMusic('Ambient', L + .5); S.audios.push({ id: uid++, mid: mu.id, start: 0, in: 0, out: Math.min(mu.duration, L), volume: .18, fi: 1, fo: 2 }); }
-  finishGen(`“${name}” is ready — read by a LibriVox volunteer. Press Play ▶`);
+  finishGen(`“${name}” is ready (${Math.round(L)} s). Press Play ▶`);
 }
 async function genMusicOnly() {
   const mood = $('#uMood').value, L = clamp(+$('#uLen').value || 30, 5, 300), add = $('#uAdd').checked;
