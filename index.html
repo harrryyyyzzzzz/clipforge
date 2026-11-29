@@ -1932,7 +1932,7 @@ self.onmessage = async ({ data }) => {
 };`;
 const SHORTS = { pick: null, worker: null, data: new Map() }; // data: media id → { words, rms, list, made }
 const longMedia = () => S.media.filter(m => (m.type === 'video' || m.type === 'audio') && m.duration >= 45 && !m.generated && !m.sfx && !m.credit);
-const SENT_END = /[.?!]["')\]]?$/, ABBR = /^(mr|mrs|ms|dr|st|mt|jr|sr|vs|etc|no|rev|prof|gen|col|capt)\.$/i, isEnd = w => SENT_END.test(w) && !ABBR.test(w);
+const SENT_END = /[.?!]["')\]]?$/, ABBR = /^(mr|mrs|ms|dr|st|mt|jr|sr|vs|etc|no|rev|prof|gen|col|capt|[a-hj-z])\.$/i, isEnd = w => SENT_END.test(w) && !ABBR.test(w);
 const HOOK_WORDS = /\b(secret|mistake|never|always|biggest|worst|best|truth|nobody|everyone|stop|wrong|why|how|what if|imagine|crazy|insane|honestly|problem|money|million|billion|lesson|realized|changed|hack|trick|most people)\b/i;
 const BACKREF = /^(and|so|but|because|or|also|then|that|this|it|it's|which|he|she|they|them|those|these|yeah|right|exactly|like i said|as i said)\b/i;
 const TOC = /\b(today we('| a)re going to|in this (episode|video|course|lesson|talk)|welcome (back )?to|let's get started|before we (start|begin)|first of all|agenda|subscribe)\b/i;
@@ -2194,45 +2194,60 @@ async function makeBookStory(book, ch) {
   }
   const W8 = D.words; if (!W8.length) throw new Error('No speech found in this chapter');
   // skip the LibriVox opening ("This is a LibriVox recording… read by …") and stop at a sentence end after the chosen length
-  let i0 = 0;
-  for (let i = 0; i < W8.length && W8[i].s < 60; i++) if (/libr\w*vox|domain\.?$|\.org\.?$/i.test(W8[i].w)) i0 = i + 1;
   const sents = []; let cur = [];
-  W8.forEach((w, i) => { if (i < i0) return; cur.push(w); if (isEnd(w.w) || (W8[i + 1] && W8[i + 1].s - w.e > 1.2)) { sents.push(cur); cur = []; } });
+  W8.forEach((w, i) => { cur.push(w); if (isEnd(w.w) || (W8[i + 1] && W8[i + 1].s - w.e > 1.2)) { sents.push(cur); cur = []; } });
   if (cur.length) sents.push(cur);
+  // LibriVox notices ("This is a LibriVox recording…", "read by…", "End of chapter…", chapter announcements) are cut out wherever
+  // they are; the story on both sides of them is kept and joined up.
   const INTRO = /(read by|recording|libr\w*\s*vox|public domain|volunteer|\.org|chapter|section|collection|myths and legends)/i;
-  while (sents.length > 1 && sents[0][0].s < 75 && INTRO.test(sents[0].map(w => w.w).join(' '))) sents.shift(); // LibriVox notice, title and reader announcement
-  const endIdx = sents.findIndex(st => /^(end of|this recording)/i.test(st.map(w => w.w).join(' ')));
-  if (endIdx > 0) sents.length = endIdx;
-  // never keep a sentence that mentions LibriVox, the reader or the public-domain notice: stop before it
-  const bad = sents.findIndex(st => LV_NOTICE.test(st.map(w => w.w).join(' ')));
-  if (bad > 0) sents.length = bad; else if (bad === 0) sents.shift();
-  if (!sents.length) throw new Error('Only the LibriVox notice was found in this chapter');
-  // pick the sentences to keep: from the start, or the strongest stand-alone passage of about the chosen length
-  const span = (i, j) => sents[j][sents[j].length - 1].e - sents[i][0].s;
-  const fit = (i) => { let j = i; while (j + 1 < sents.length && span(i, j + 1) <= part + 5) j++; return j; };
+  const ANNOUNCE = /^(chapter|section|part|book|canto|psalm|sermon|letter|lecture)\s+[\w-]+\b/i;
+  const txtOf = st => st.map(w => w.w).join(' ');
+  let lead = 0; while (lead < sents.length - 1 && sents[lead][0].s < 75 && (INTRO.test(txtOf(sents[lead])) || (sents[lead].length <= 10 && /\bby\b/i.test(txtOf(sents[lead]))))) lead++; // opening notice, title and author
+  const isNotice = (st, i) => i < lead || LV_NOTICE.test(txtOf(st)) || /^(end of|this recording)/i.test(txtOf(st)) || (ANNOUNCE.test(txtOf(st)) && st.length <= 12);
+  const all = sents.map((st, i) => ({ st, i, n: isNotice(st, i) }));
+  const clean = all.filter(x => !x.n);
+  if (!clean.length) throw new Error('Only the LibriVox notice was found in this chapter');
+  // story time: a cut notice counts as a 0.6 s pause, so lengths are measured as they will sound
+  let shift = 0; clean.forEach((x, k) => { const p = clean[k - 1]; if (p && x.i !== p.i + 1) shift += Math.max(0, x.st[0].s - p.st[p.st.length - 1].e - .6); x.vs = x.st[0].s - shift; x.ve = x.st[x.st.length - 1].e - shift; });
+  const span = (i, j) => clean[j].ve - clean[i].vs;
+  const fit = (i) => { let j = i; while (j + 1 < clean.length && span(i, j + 1) <= part + 5) j++; return j; };
   let i1 = 0, j1 = fit(0);
   if (best) {
-    const ss = sents.map(st => ({ s: st[0].s, e: st[st.length - 1].e, text: st.map(w => w.w).join(' ') }));
+    const ss = clean.map(x => ({ s: x.vs, e: x.ve, text: txtOf(x.st) }));
     let top = -1;
     for (let i = 0; i < ss.length; i++) {
       const j = fit(i); if (span(i, j) < part * .8) continue;
-      const sc = scoreRange(ss, i, j, D.rms).score + (/\b(god|soul|faith|love|death|heaven|sin|pray\w*|believe|truth|eternal|heart|life)\b/i.test(ss[i].text) ? 6 : 0) - (i === 0 ? 4 : 0) - Math.abs(span(i, j) - part) * .6;
+      const sc = scoreRange(ss, i, j, null).score + (/\b(god|soul|faith|love|death|heaven|sin|pray\w*|believe|truth|eternal|heart|life)\b/i.test(ss[i].text) ? 6 : 0) - (i === 0 ? 4 : 0) - Math.abs(span(i, j) - part) * .6;
       if (sc > top) { top = sc; i1 = i; j1 = j; }
     }
   }
-  let keep = sents.slice(i1, j1 + 1);
+  let kept = clean.slice(i1, j1 + 1);
   if (span(i1, j1) > part + 5) { // one very long sentence: end it at the last comma before the limit
-    const st = keep[0], lim = st[0].s + part; let k = st.findIndex(w => w.e > lim); if (k < 0) k = st.length;
-    let c = k - 1; while (c > 4 && !/[,;:]$/.test(st[c].w)) c--; keep = [st.slice(0, (c > 4 ? c : k - 1) + 1)];
+    const st = kept[0].st, lim = st[0].s + part; let k = st.findIndex(w => w.e > lim); if (k < 0) k = st.length;
+    let c = k - 1; while (c > 4 && !/[,;:]$/.test(st[c].w)) c--; kept = [{ ...kept[0], st: st.slice(0, (c > 4 ? c : k - 1) + 1) }];
   }
-  const t0 = Math.max(0, keep[0][0].s - .3);
-  const lastW = keep[keep.length - 1].slice(-1)[0], nextW = W8[W8.indexOf(lastW) + 1];
-  const t1 = Math.min(m.duration, lastW.e + .8, nextW ? nextW.s - .05 : Infinity), L = t1 - t0;
+  const keep = kept.map(x => x.st);
+  // audio segments: one per run of sentences with no notice between them
+  const segs = []; const tl = new Map(); let L = 0;
+  kept.forEach((x, k) => {
+    const prev = kept[k - 1];
+    if (!prev || x.i !== prev.i + 1) {
+      const before = W8[W8.indexOf(x.st[0]) - 1];
+      segs.push({ in: Math.max(0, x.st[0].s - .3, before ? before.e + .05 : 0), words: [] });
+    }
+    segs[segs.length - 1].words.push(...x.st);
+  });
+  segs.forEach((g, k) => {
+    const lastW = g.words[g.words.length - 1], nextW = W8[W8.indexOf(lastW) + 1];
+    g.out = Math.min(m.duration, lastW.e + (k === segs.length - 1 ? .8 : .35), nextW ? nextW.s - .05 : Infinity);
+    g.start = L; g.words.forEach(w => tl.set(w, L + w.s - g.in)); L += g.out - g.in;
+  });
+  const TL = w => tl.get(w);
   // pages: one sentence each, long sentences split at commas or every 14 words
   const pages = [];
   for (const st of keep) { let pg = []; st.forEach((w, k) => { pg.push(w); if (k === st.length - 1 || (pg.length >= 8 && /[,;:]$/.test(w.w)) || pg.length >= 14) { pages.push(pg); pg = []; } }); }
   // scenes: a new painting every ~9 s, changing on a page boundary
-  const cuts = [0]; for (const pg of pages) { const t = pg[0].s - t0; if (t - cuts[cuts.length - 1] >= 9 && L - t > 5) cuts.push(t); }
+  const cuts = [0]; for (const pg of pages) { const t = TL(pg[0]); if (t - cuts[cuts.length - 1] >= 9 && L - t > 5) cuts.push(t); }
   cuts.push(L);
   startGen('replace');
   const tr = 1;
@@ -2242,16 +2257,16 @@ async function makeBookStory(book, ch) {
     S.clips.push(c);
   }
   layout();
-  S.audios.push({ id: uid++, mid: m.id, start: 0, in: t0, out: t1, volume: 1, fi: .2, fo: 1 });
+  segs.forEach((g, k) => S.audios.push({ id: uid++, mid: m.id, start: g.start, in: g.in, out: g.out, volume: 1, fi: k ? .05 : .2, fo: k === segs.length - 1 ? 1 : .05 }));
   const tall = H > W, { upper, ...style0 } = th.text, pos = th.pos || { x: 50, y: 78, wrap: 70 };
   const name = ch.title.replace(/\s+-\s+[^-]+$/, ''), culture = (ch.title.match(/\s-\s([^-]+)$/) || [])[1], who = String(book.author).split(/,| and /)[0].trim();
   S.overlays.push(newOverlay('text', { ...style0, ...(th.title || {}), text: name, start: .2, dur: Math.max(2.5, Math.min(cuts[1] || L, 6)), size: Math.round((tall ? 110 : 96) * (name.length > 28 ? .75 : 1)), ...(th.titlePos || { x: 50, y: 20, wrap: 80 }), ...(tall ? { x: 50, wrap: 86 } : {}), animIn: 'blur', animOut: 'fade' }));
   const bk = String(book.title).replace(/\s*\(.*?\)\s*/g, ' ').trim(), label = culture ? culture.trim() + ' legend' : [who && !/various|anonymous|none/i.test(who) ? who : '', bk.length < 28 && bk !== name ? bk : ''].filter(Boolean).join(' · ');
   if (label) S.overlays.push(newOverlay('text', { ...TEXT_PRESETS['Tiny text'], text: label, size: tall ? 48 : 40, start: .6, dur: Math.max(2, Math.min(cuts[1] || L, 6) - .4), y: (th.titlePos ? th.titlePos.y : 20) + (tall ? 6 : 9), color: (th.title || {}).color || '#ffffff' }));
   pages.forEach((pg, k) => {
-    const st = pg[0].s - t0, nx = pages[k + 1] ? pages[k + 1][0].s - t0 : L, txt = pg.map(w => w.w).join(' ');
+    const st = TL(pg[0]), nx = pages[k + 1] ? TL(pages[k + 1][0]) : L, txt = pg.map(w => w.w).join(' ');
     S.overlays.push(newOverlay('text', { ...style0, text: upper ? txt.toUpperCase() : txt, start: Math.max(0, st - .15), dur: Math.max(.6, nx - st), size: tall ? 66 : 54, x: tall ? 50 : pos.x, y: pos.y, wrap: tall ? 86 : pos.wrap,
-      animIn: 'words', animOut: 'fade', wt: pg.map(w => Math.max(0, w.s - t0 - (st - .15) + .05)) }));
+      animIn: 'words', animOut: 'fade', wt: pg.map(w => Math.max(0, TL(w) - (st - .15) + .05)) }));
   });
   if (LV.music !== false) { busy('Adding soft music…'); const mu = await makeMusic('Ambient', L + .5); S.audios.push({ id: uid++, mid: mu.id, start: 0, in: 0, out: Math.min(mu.duration, L), volume: .18, fi: 1, fo: 2 }); }
   finishGen(`“${name}” is ready (${Math.round(L)} s). Press Play ▶`);
