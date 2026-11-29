@@ -6,7 +6,7 @@
 <title>Clipforge Video Editor</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Caveat:wght@400;700&family=Cormorant+Garamond:ital,wght@0,400;0,700;1,400;1,700&display=swap">
 <style>
 :root{--bg:#0e1014;--panel:#161920;--panel2:#1e222b;--line:#2a2f3a;--text:#e6e8ee;--muted:#8b93a7;--accent:#6c8cff;--vid:#3451c7;--txt:#c8580f;--stk:#b8327a;--pip:#7a3fc4;--aud:#24803a;--red:#ff4d4f}
 *{box-sizing:border-box}
@@ -319,7 +319,7 @@ const ELS = new Map();
 const HIST = { past: [], future: [] };
 
 const ASPECTS = [['1920x1080', '16:9 YouTube (1080p)'], ['1280x720', '16:9 (720p)'], ['3840x2160', '16:9 4K'], ['1080x1920', '9:16 Reels / TikTok / Shorts'], ['1080x1080', '1:1 Square'], ['1080x1350', '4:5 Instagram post']];
-const FONTS = [['system-ui, sans-serif', 'Sans'], ['"Avenir Next", Avenir, "Helvetica Neue", sans-serif', 'Avenir'], ['Futura, "Trebuchet MS", sans-serif', 'Futura'], ['Georgia, serif', 'Serif'], ['Didot, "Bodoni 72", Georgia, serif', 'Elegant'], ['Impact, "Arial Black", sans-serif', 'Impact'], ['"Marker Felt", "Comic Sans MS", cursive', 'Marker'], ['"Courier New", monospace', 'Mono'], ['"Brush Script MT", cursive', 'Script'], ['Anton, Impact, sans-serif', 'Anton (bold hook)'], ['"Bebas Neue", Impact, sans-serif', 'Bebas Neue']];
+const FONTS = [['system-ui, sans-serif', 'Sans'], ['"Avenir Next", Avenir, "Helvetica Neue", sans-serif', 'Avenir'], ['Futura, "Trebuchet MS", sans-serif', 'Futura'], ['Georgia, serif', 'Serif'], ['Didot, "Bodoni 72", Georgia, serif', 'Elegant'], ['Impact, "Arial Black", sans-serif', 'Impact'], ['"Marker Felt", "Comic Sans MS", cursive', 'Marker'], ['"Courier New", monospace', 'Mono'], ['"Brush Script MT", cursive', 'Script'], ['Anton, Impact, sans-serif', 'Anton (bold hook)'], ['"Bebas Neue", Impact, sans-serif', 'Bebas Neue'], ['"Cormorant Garamond", Georgia, serif', 'Storybook serif'], ['Caveat, "Marker Felt", cursive', 'Handwritten']];
 const EMOJI = '⭐️ 🔥 ❤️ 😂 😍 👍 🎉 ✨ 💯 😎 🚀 📍 👉 ✅ ❌ 🎵 📸 💥 🌈 ☀️ 🌙 🎂 🏆 💡 ⚡️ 👀 🙌 💪 😱 🤯 🥳 🎬'.split(' ');
 const LOOKS = {
   none: { b: 100, c: 100, s: 100, g: 0, sepia: 0, hue: 0, blur: 0, vig: 0, grain: 0 },
@@ -337,8 +337,8 @@ const LOOK_NAMES = [['none', 'None'], ['cinematic', 'Cinematic'], ['vintage', 'V
 const TRANSITIONS = [['none', 'Cut (none)'], ['fade', 'Crossfade'], ['black', 'Dip to black'], ['white', 'Flash white'], ['slide', 'Slide left'], ['slideUp', 'Slide up'], ['wipe', 'Wipe'], ['circle', 'Circle reveal'], ['zoom', 'Zoom'], ['blur', 'Blur'], ['glitch', 'Glitch'], ['whip', 'Whip pan'], ['zoomBlur', 'Zoom punch']];
 const TR_MIXED = ['whip', 'fade', 'zoomBlur', 'slide', 'blur', 'whip', 'zoom', 'circle'];
 const MOTIONS = [['none', 'None'], ['in', 'Slow zoom in'], ['out', 'Slow zoom out'], ['left', 'Pan left'], ['right', 'Pan right'], ['punch', 'Punch zoom (on cut)'], ['shake', 'Camera shake']];
-const BG_STYLES = [['aurora', 'Aurora'], ['gradient', 'Gradient'], ['particles', 'Particles'], ['waves', 'Waves'], ['synthwave', 'Synthwave'], ['bokeh', 'Bokeh'], ['solid', 'Solid color']];
-const ANIM_IN = [['none', 'None'], ['fade', 'Fade'], ['slideU', 'Slide up'], ['slideR', 'Slide from left'], ['pop', 'Pop'], ['zoom', 'Zoom in'], ['spin', 'Spin'], ['bounce', 'Bounce'], ['blur', 'Blur in'], ['type', 'Typewriter'], ['words', 'Word by word'], ['karaoke', 'Captions (highlight each word)'], ['popwords', 'Captions (pop on each word)'], ['slam', 'Slam (hook)'], ['snap', 'Quick snap']];
+const BG_STYLES = [['aurora', 'Aurora'], ['gradient', 'Gradient'], ['particles', 'Particles'], ['waves', 'Waves'], ['synthwave', 'Synthwave'], ['bokeh', 'Bokeh'], ['storybook', 'Storybook night'], ['whiteboard', 'Whiteboard doodles'], ['neon', 'Neon frames'], ['collage', 'Paper collage'], ['poster', 'Bold poster'], ['solid', 'Solid color']];
+const ANIM_IN = [['none', 'None'], ['fade', 'Fade'], ['slideU', 'Slide up'], ['slideR', 'Slide from left'], ['pop', 'Pop'], ['zoom', 'Zoom in'], ['spin', 'Spin'], ['bounce', 'Bounce'], ['blur', 'Blur in'], ['type', 'Typewriter'], ['words', 'Word by word'], ['karaoke', 'Captions (highlight each word)'], ['popwords', 'Captions (pop on each word)'], ['slam', 'Slam (hook)'], ['snap', 'Quick snap'], ['flicker', 'Neon flicker'], ['settle', 'Settle (poster)']];
 const ANIM_OUT = [['none', 'None'], ['fade', 'Fade'], ['slideD', 'Slide down'], ['pop', 'Shrink'], ['zoom', 'Zoom out']];
 const LOOPS = [['none', 'None'], ['pulse', 'Pulse'], ['float', 'Float'], ['wiggle', 'Wiggle'], ['spin', 'Spin'], ['shake', 'Shake']];
 const TEXT_PRESETS = {
@@ -689,6 +689,44 @@ function lookFilter(c) {
   if (c.b === 100 && c.c === 100 && c.s === 100 && !c.g && !c.sepia && !c.hue && !c.blur) return 'none';
   return `brightness(${c.b}%) contrast(${c.c}%) saturate(${c.s}%) grayscale(${c.g}%) sepia(${c.sepia}%) hue-rotate(${c.hue}deg)` + (c.blur ? ` blur(${c.blur * H / 540}px)` : '');
 }
+function grain(x, a, mode = 'soft-light') { // paper / chalk texture (steady, unlike the film-grain effect)
+  x.save(); x.globalCompositeOperation = mode; x.globalAlpha = a; x.fillStyle = x.createPattern(GRAIN, 'repeat'); x.fillRect(0, 0, W, H); x.restore();
+}
+const hexLum = h => { const n = parseInt(String(h).replace('#', ''), 16) || 0; return ((n >> 16 & 255) * .299 + (n >> 8 & 255) * .587 + (n & 255) * .114) / 255; };
+// hand-drawn doodles: lists of strokes in -1..1 units (the first three are closed, so they can take a fill)
+const DOODLES = (() => {
+  const ring = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n * Math.PI * 2, i));
+  return [
+    [ring(10, (a, i) => { const r = i % 2 ? .42 : 1; return [Math.sin(a) * r, -Math.cos(a) * r]; })], // star
+    [ring(40, a => [16 * Math.sin(a) ** 3 / 17, -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 17])], // heart
+    [ring(48, a => { const r = .55 + .12 * Math.abs(Math.sin(a * 3)); return [Math.cos(a) * r * 1.5, Math.sin(a) * r * .8]; })], // cloud
+    [Array.from({ length: 50 }, (_, i) => [Math.cos(i * .45) * i / 50, Math.sin(i * .45) * i / 50])], // spiral
+    [[[-1, .4], [-.3, -.1], [.4, .1], [1, -.3]], [[.55, -.45], [1, -.3], [.75, .05]]], // arrow
+    [ring(30, a => [Math.cos(a) * .6, Math.sin(a) * .6 - .25]), [[-.25, .45], [.25, .45]], [[-.18, .62], [.18, .62]], [[-1, -.25], [-.8, -.25]], [[.8, -.25], [1, -.25]], [[0, -1.1], [0, -.92]]], // light bulb
+    [[[-.8, 0], [-.25, .55], [.85, -.6]]], // tick
+    [Array.from({ length: 30 }, (_, i) => [-1 + i / 14.5, Math.sin(i * .9) * .18])], // squiggle
+    [[[-.9, -.9], [-.9, .8], [.95, .8]], [[-.5, .8], [-.5, .25]], [[-.05, .8], [-.05, -.2]], [[.4, .8], [.4, -.65]]] // bar chart
+  ];
+})();
+function drawDoodle(x, strokes, cx, cy, s, p) { // draws the first p (0..1) of the line, like a pen
+  let total = 0; for (const st of strokes) for (let i = 1; i < st.length; i++) total += Math.hypot(st[i][0] - st[i - 1][0], st[i][1] - st[i - 1][1]);
+  let left = total * p; x.beginPath();
+  for (const st of strokes) {
+    if (left <= 0) break; x.moveTo(cx + st[0][0] * s, cy + st[0][1] * s);
+    for (let i = 1; i < st.length && left > 0; i++) {
+      const [ax, ay] = st[i - 1], [bx, by] = st[i], d = Math.hypot(bx - ax, by - ay), f = Math.min(1, left / d);
+      x.lineTo(cx + (ax + (bx - ax) * f) * s, cy + (ay + (by - ay) * f) * s); left -= d;
+    }
+  }
+  x.stroke();
+}
+function tornRect(x, w, h, r) { // a paper cut-out with ragged edges
+  const pts = [], n = 14, j = Math.min(w, h) * .05;
+  const edge = (ax, ay, bx, by) => { for (let i = 0; i < n; i++) { const f = i / n, o = (r() - .5) * j; pts.push([ax + (bx - ax) * f + (ay === by ? 0 : o), ay + (by - ay) * f + (ay === by ? o : 0)]); } };
+  edge(-w / 2, -h / 2, w / 2, -h / 2); edge(w / 2, -h / 2, w / 2, h / 2); edge(w / 2, h / 2, -w / 2, h / 2); edge(-w / 2, h / 2, -w / 2, -h / 2);
+  x.beginPath(); pts.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath();
+}
+const COLLAGE_PIECES = [[.14, .2, .36, .42], [.86, .2, .34, .36], [.12, .8, .3, .36], [.88, .8, .36, .4], [.5, .07, .5, .13], [.5, .94, .55, .12]];
 function drawBg(x, c, t) {
   const c1 = c.color, c2 = c.color2, D = Math.hypot(W, H), P = seeded(c.id);
   switch (c.bgStyle) {
@@ -739,6 +777,99 @@ function drawBg(x, c, t) {
         gg.addColorStop(0, hexA(col, .12 + p[3] * .18)); gg.addColorStop(1, hexA(col, 0)); x.fillStyle = gg; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill();
       }
       x.globalCompositeOperation = 'source-over'; break;
+    }
+    case 'storybook': { // painted picture-book night: slow push-in, stars, moon glow, hills, drifting lantern light
+      const u = Math.min(W, H) / 1080, z = 1 + .055 * Math.min(1, t / 6);
+      x.save(); x.translate(W / 2, H * .6); x.scale(z, z); x.translate(-W / 2, -H * .6);
+      let g = x.createLinearGradient(0, 0, 0, H * .75); g.addColorStop(0, c1); g.addColorStop(1, c2); x.fillStyle = g; x.fillRect(-W * .05, -H * .05, W * 1.1, H * 1.1);
+      for (let i = 0; i < 70; i++) { const p = P[i]; x.fillStyle = `rgba(255,250,230,${.25 + .6 * Math.abs(Math.sin(t * (.5 + p[2] * 1.4) + p[3] * 9))})`; x.beginPath(); x.arc(p[0] * W, p[1] * H * .62, (.8 + p[2] * 1.8) * u, 0, 7); x.fill(); }
+      const cs = [0, 1, 2, 3, 4, 5].map(i => [W * (.5 + i * .07 + P[100 + i][0] * .03), H * (.3 + P[100 + i][1] * .1)]), n = clamp((t - .6) / .3, 0, 5); // stars join up, one line every 0.3 s
+      x.strokeStyle = 'rgba(255,210,122,.55)'; x.lineWidth = 2 * u; x.beginPath();
+      for (let i = 0; i < Math.ceil(n); i++) { const a = cs[i], b = cs[i + 1], f = Math.min(1, n - i); x.moveTo(a[0], a[1]); x.lineTo(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f); }
+      x.stroke(); x.fillStyle = '#ffe9a8'; cs.forEach(([a, b]) => { x.beginPath(); x.arc(a, b, 3.5 * u, 0, 7); x.fill(); });
+      const mr = Math.min(W, H) * .075, mx = W * .82, my = H * .15;
+      g = x.createRadialGradient(mx, my, mr * .8, mx, my, mr * (2.5 + 1.5 * Math.min(1, t / 1.8))); g.addColorStop(0, 'rgba(246,231,176,.45)'); g.addColorStop(1, 'rgba(246,231,176,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+      x.fillStyle = '#F6E7B0'; x.beginPath(); x.arc(mx, my, mr, 0, 7); x.fill();
+      ['#3b4a7c', '#283862', '#131E3A'].forEach((col, L) => {
+        const base = H * (.6 + L * .1), amp = H * (.05 - L * .008), ph = P[110 + L][0] * 6;
+        x.beginPath(); x.moveTo(-W * .05, H * 1.05);
+        for (let xx = -W * .05; xx <= W * 1.06; xx += W / 48) { const f = xx / W; x.lineTo(xx, base - amp * (Math.sin(f * (2.4 + L) * Math.PI + ph) + .35 * Math.sin(f * 11 + ph * 2))); }
+        x.lineTo(W * 1.05, H * 1.05); x.closePath(); x.fillStyle = col; x.fill();
+      });
+      x.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 16; i++) {
+        const p = P[40 + i], k2 = (t * .05 + p[0]) % 1, gx = W * (k2 * 1.1 - .05), gy = H * (.55 - .25 * Math.sin(k2 * Math.PI)) + Math.sin(t + p[1] * 6) * 10 * u, r = (3 + p[2] * 6) * u * 4;
+        g = x.createRadialGradient(gx, gy, 0, gx, gy, r); g.addColorStop(0, i % 3 ? 'rgba(255,210,122,.7)' : 'rgba(224,122,53,.7)'); g.addColorStop(1, 'rgba(255,210,122,0)');
+        x.fillStyle = g; x.beginPath(); x.arc(gx, gy, r, 0, 7); x.fill();
+      }
+      x.globalCompositeOperation = 'source-over'; x.restore(); grain(x, .55); break;
+    }
+    case 'whiteboard': { // doodles drawn one after another around the edges; a dark colour makes it a chalkboard
+      const dark = hexLum(c1) < .45, ink = dark ? 'rgba(244,244,238,.92)' : '#1b1b1b', m = Math.min(W, H), u = m / 1080;
+      x.fillStyle = c1; x.fillRect(0, 0, W, H);
+      x.save(); x.translate(-t * W * .006, 0); x.lineCap = 'round'; x.lineJoin = 'round';
+      x.strokeStyle = dark ? 'rgba(255,255,255,.06)' : 'rgba(0,0,0,.045)'; x.lineWidth = 26 * u; // smudges left from earlier lessons
+      for (let i = 0; i < 3; i++) { const p = P[i]; x.beginPath(); x.moveTo(p[0] * W, p[1] * H); x.quadraticCurveTo(p[2] * W, p[3] * H, (p[0] + .25) * W, (p[1] + .05) * H); x.stroke(); }
+      const slots = W >= H ? [[.13, .2], [.87, .22], [.12, .78], [.88, .8], [.5, .1]] : [[.2, .1], [.8, .12], [.2, .88], [.8, .86], [.5, .95]];
+      x.lineWidth = Math.max(2, 5 * u);
+      slots.forEach(([sx, sy], i) => {
+        const p = P[10 + i], q = clamp((t - .15 - i * .55) / .9, 0, 1); if (!q) return;
+        const d = DOODLES[i ? Math.floor(p[0] * DOODLES.length) : Math.floor(p[0] * 3)];
+        x.strokeStyle = i ? ink : c2; drawDoodle(x, d, sx * W, sy * H, m * (.075 + p[1] * .03), easeOut(q));
+        if (!i && q === 1) { x.fillStyle = hexA(c2, .3 * clamp((t - 1.05) / .4, 0, 1)); x.fill(); } // the focus doodle gets the accent fill
+      });
+      x.restore(); if (dark) grain(x, .25, 'overlay'); break;
+    }
+    case 'neon': { // outline frames that scale out with a little overshoot, flicker on, plus side chevrons and an accent rule
+      const u = Math.min(W, H) / 1080, wide = W >= H, bw = wide ? W * .68 : W * .84, bh = wide ? H * .52 : H * .34;
+      x.fillStyle = c1; x.fillRect(0, 0, W, H);
+      const g = x.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .2, W / 2, H / 2, D * .6); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.7)'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+      const fl = (t > .55 && t < .62) || (t > 2.3 && t < 2.34) ? .15 : 1;
+      x.save(); x.translate(W / 2, H / 2); x.rotate(Math.sin(t * .4) * .012);
+      x.strokeStyle = c2; x.shadowColor = c2; x.shadowBlur = 14 * u; x.lineWidth = Math.max(1.5, 2.5 * u);
+      for (let i = 0; i < 3; i++) {
+        const q = clamp((t - .1 - i * .12) / .45, 0, 1); if (!q) continue;
+        const s = (.55 + .45 * backOut(q)) * (1 + i * .09 + .012 * Math.sin(t * 1.7 + i));
+        x.globalAlpha = fl * (1 - i * .25) * Math.min(1, q * 2); x.strokeRect(-bw * s / 2, -bh * s / 2, bw * s, bh * s);
+      }
+      const cq = clamp((t - .5) / .4, 0, 1);
+      if (cq) { x.globalAlpha = fl * cq; const h = bh * .12; for (const sg of [-1, 1]) { const cx = sg * (Math.min(bw * .6, W * .45) + 14 * u * Math.sin(t * 3)); x.beginPath(); x.moveTo(cx - sg * h * .6, -h); x.lineTo(cx, 0); x.lineTo(cx - sg * h * .6, h); x.stroke(); } }
+      const rq = clamp((t - .7) / .5, 0, 1);
+      if (rq) { x.globalAlpha = fl; x.strokeStyle = x.shadowColor = '#ff3d7f'; const lw = bw * .4 * easeOut(rq); x.beginPath(); x.moveTo(-lw / 2, bh * .64); x.lineTo(lw / 2, bh * .64); x.stroke(); }
+      x.restore(); break;
+    }
+    case 'collage': { // torn paper pieces drop in one by one around the edges, with a slow drift
+      const u = Math.min(W, H) / 1080, m = Math.min(W, H), z = 1 + .03 * Math.min(1, t / 6);
+      x.save(); x.translate(W / 2, H / 2); x.scale(z, z); x.translate(-W / 2, -H / 2);
+      x.fillStyle = c1; x.fillRect(0, 0, W, H);
+      x.fillStyle = 'rgba(40,40,40,.16)'; const st = 22 * u;
+      for (let yy = 0; yy < H * .45; yy += st) for (let xx = W * .55; xx < W; xx += st) { const r = st * .42 * clamp(1 - Math.hypot(xx - W, yy) / (m * .75), 0, 1); if (r > .4) { x.beginPath(); x.arc(xx, yy, r, 0, 7); x.fill(); } }
+      const papers = ['#c8a477', '#dcd7cb', '#faf7f0', '#9fa3a6', '#2b2b2b'];
+      COLLAGE_PIECES.forEach(([px, py, pw, ph], i) => {
+        const q = clamp((t - .08 - i * .11) / .34, 0, 1); if (!q) return;
+        const p = P[20 + i], r = mulberry(c.id * 31 + i), w = pw * m * (.9 + p[0] * .2), h = ph * m * (.9 + p[1] * .2), col = i === 1 ? c2 : papers[(i + Math.floor(p[2] * 5)) % 5];
+        x.save(); x.translate(px * W, py * H - (1 - easeOut(q)) * 40 * u); x.rotate((p[3] - .5) * .22); const s = 1.18 - .18 * backOut(q); x.scale(s, s); x.globalAlpha = Math.min(1, q * 3);
+        x.shadowColor = 'rgba(0,0,0,.28)'; x.shadowBlur = 16 * u; x.shadowOffsetY = 7 * u; tornRect(x, w, h, r); x.fillStyle = col; x.fill();
+        x.shadowColor = 'transparent'; x.clip();
+        if (col === '#dcd7cb') { x.fillStyle = 'rgba(0,0,0,.22)'; for (let yy = -h / 2 + 16 * u; yy < h / 2 - 8 * u; yy += 14 * u) x.fillRect(-w / 2 + 12 * u, yy, (w - 24 * u) * (.6 + r() * .4), 4 * u); } // newsprint
+        else if (col === '#faf7f0') { x.fillStyle = 'rgba(30,30,30,.5)'; const d2 = 12 * u; for (let yy = -h / 2; yy < h / 2; yy += d2) for (let xx = -w / 2; xx < w / 2; xx += d2) { const rr = d2 * .45 * clamp(1 - Math.hypot(xx, yy) / (Math.min(w, h) * .55), 0, 1); if (rr > .4) { x.beginPath(); x.arc(xx, yy, rr, 0, 7); x.fill(); } } } // halftone photo
+        x.restore();
+      });
+      x.restore(); grain(x, .35); break;
+    }
+    case 'poster': { // two flat colours, a ring drawn in, frame and small print, everything easing down from 110%
+      const u = Math.min(W, H) / 1080, z = 1.1 - .1 * easeOut(Math.min(1, t / .5));
+      x.save(); x.translate(W / 2, H / 2); x.scale(z, z); x.translate(-W / 2, -H / 2);
+      x.fillStyle = c1; x.fillRect(-W * .06, -H * .06, W * 1.12, H * 1.12);
+      const q = easeOut(clamp((t - .05) / .45, 0, 1)), off = (1 - q) * W * .6;
+      x.fillStyle = c2; x.beginPath(); x.moveTo(W * .58 + off, -H * .06); x.lineTo(W * 1.06 + off, -H * .06); x.lineTo(W * 1.06 + off, H * 1.06); x.lineTo(W * .3 + off, H * 1.06); x.closePath(); x.fill();
+      x.strokeStyle = x.fillStyle = '#111'; x.lineWidth = 10 * u; const rq = clamp((t - .25) / .6, 0, 1);
+      if (rq) { x.beginPath(); x.arc(W * .78, H * .26, Math.min(W, H) * .2, -Math.PI / 2, -Math.PI / 2 + easeOut(rq) * Math.PI * 2); x.stroke(); }
+      x.lineWidth = 3 * u; x.strokeRect(28 * u, 28 * u, W - 56 * u, H - 56 * u);
+      x.globalAlpha = clamp((t - .6) / .4, 0, 1);
+      for (let i = 0; i < 4; i++) x.fillRect(52 * u, H - 92 * u + i * 12 * u, (120 - i * 22) * u, 5 * u);
+      for (let i = 0; i < 14; i++) x.fillRect(W - 200 * u + i * 10 * u, H - 98 * u, (i % 3 ? 3 : 6) * u, 46 * u);
+      x.restore(); grain(x, .3); break;
     }
     default: { // aurora
       x.fillStyle = '#06070d'; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'lighter';
@@ -935,6 +1066,8 @@ function drawOverlay(o, t, x = ctx) {
     case 'slam': { const q = clamp(lt / .22, 0, 1); a *= Math.min(1, q * 3); sc *= 1 + (1 - easeOut(q)) * 2.2;
       const s2 = lt - .22; if (s2 > 0 && s2 < .3) { const amp = (1 - s2 / .3) * 18; dx += Math.sin(s2 * 90) * amp; dy += Math.cos(s2 * 70) * amp; } break; }
     case 'snap': { const q = clamp(lt / .18, 0, 1); a *= q; sc *= q < 1 ? .6 + .4 * backOut(q) : 1; break; }
+    case 'flicker': a *= lt < .06 || (lt > .13 && lt < .19) || (lt > .3 && lt < .33) ? .08 : 1; if (lt < .45) blur = (1 - lt / .45) * 6 * k; break; // a neon sign switching on
+    case 'settle': a *= pin; sc *= 1.1 - .1 * ei; break; // poster type easing down from 110%
   }
   switch (o.animOut) {
     case 'fade': a *= pout; break;
@@ -1132,7 +1265,7 @@ function addSticker(e) {
   const o = newOverlay('sticker', { emoji: e, x: 50 + (Math.random() - .5) * 40, y: 40 + (Math.random() - .5) * 30, loop: 'float' });
   S.overlays.push(o); S.sel = { k: 'o', id: o.id }; renderTL(); renderInspector(); seek(Math.max(S.t, o.start + .5));
 }
-const BG_PAL = { aurora: ['#6c3bd1', '#00d4ff'], gradient: ['#ff0054', '#ff8c00'], particles: ['#1b1f5b', '#ffbe0b'], waves: ['#023e8a', '#48cae4'], synthwave: ['#3a0ca3', '#ff3cac'], bokeh: ['#5a2a00', '#ffb347'], solid: ['#1b1f3b', '#6c3bd1'] };
+const BG_PAL = { aurora: ['#6c3bd1', '#00d4ff'], gradient: ['#ff0054', '#ff8c00'], particles: ['#1b1f5b', '#ffbe0b'], waves: ['#023e8a', '#48cae4'], synthwave: ['#3a0ca3', '#ff3cac'], bokeh: ['#5a2a00', '#ffb347'], storybook: ['#0D1838', '#6E5E8C'], whiteboard: ['#ffffff', '#ff6b35'], neon: ['#0C0A10', '#FF8A3D'], collage: ['#efe6d2', '#e63946'], poster: ['#ffde59', '#ff5a5f'], solid: ['#1b1f3b', '#6c3bd1'] };
 function addBg(style) {
   commit();
   const pal = BG_PAL[style];
@@ -1518,6 +1651,12 @@ const THEMES = {
   bokeh: { name: 'Warm bokeh', bg: 'bokeh', pal: [['#5a2a00', '#ffb347'], ['#3d1d4f', '#ff9ecd']], text: { font: FONTS[3][0], italic: true, bold: false, shadow: true, color: '#fff8e7' }, anim: 'words', tr: 'fade' },
   viral: { name: 'Viral captions', bg: 'gradient', pal: [['#0b0b0b', '#3a0ca3'], ['#111111', '#7b2ff7'], ['#0b0b0b', '#c2185b']], text: { font: FONTS[9][0], bold: false, stroke: 10, strokeColor: '#000000', color: '#ffffff', hl: '#ffe14d', shadow: true, upper: true }, anim: 'popwords', hook: 'slam', tr: 'whip' },
   holiday: { name: 'Holiday sparkle', bg: 'bokeh', pal: [['#7a0019', '#1b5e20'], ['#0b3d20', '#c62828'], ['#3b0a0a', '#ffd54f']], text: { font: FONTS[4][0], bold: false, shadow: true, color: '#fff8e7' }, anim: 'words', tr: 'zoomBlur' },
+  storybook: { name: 'Storybook myth', bg: 'storybook', pal: [['#0D1838', '#6E5E8C'], ['#1a1440', '#8a5a7c'], ['#0b1a33', '#3f6e8c']], text: { font: FONTS[11][0], bold: false, color: '#3b2414', bg: true, bgColor: '#F1E4C6', shadow: false }, title: { italic: true, bold: true, color: '#F2D58A', bg: false, shadow: true }, pos: { x: 28, y: 78, wrap: 42 }, titlePos: { x: 50, y: 22, wrap: 80 }, sizeMul: .95, anim: 'type', hook: 'blur', tr: 'fade' },
+  whiteboard: { name: 'Whiteboard doodles', bg: 'whiteboard', pal: [['#ffffff', '#ff6b35'], ['#fdfdfb', '#2f80ed'], ['#ffffff', '#22a06b']], text: { font: FONTS[12][0], bold: true, color: '#1b1b1b', shadow: false }, anim: 'type', hook: 'type', tr: 'slide' },
+  chalk: { name: 'Chalkboard', bg: 'whiteboard', pal: [['#1f3a2e', '#ffd166'], ['#22303c', '#7bdff2']], text: { font: FONTS[12][0], bold: true, color: '#f4f4ee', shadow: false }, anim: 'type', hook: 'type', tr: 'fade' },
+  neon: { name: 'Neon outline', bg: 'neon', pal: [['#0C0A10', '#FF8A3D'], ['#0a0a12', '#ff3d7f'], ['#080b10', '#3df2ff']], text: { font: FONTS[9][0], bold: false, color: '#fff6ec', glow: true, shadow: false, upper: true }, anim: 'flicker', hook: 'flicker', tr: 'glitch' },
+  collage: { name: 'Paper collage', bg: 'collage', pal: [['#efe6d2', '#e63946'], ['#e9e4d8', '#1d7874'], ['#f1e9da', '#f4a261']], text: { font: FONTS[10][0], bold: false, color: '#111111', bg: true, bgColor: '#faf7f0', shadow: false, upper: true }, anim: 'snap', hook: 'slam', tr: 'wipe' },
+  poster: { name: 'Bold type poster', bg: 'poster', pal: [['#ffde59', '#ff5a5f'], ['#c6ff3d', '#2bd9fe'], ['#ff9ecd', '#ffd166']], text: { font: FONTS[9][0], bold: false, color: '#111111', shadow: false, upper: true }, sizeMul: 1.3, anim: 'settle', hook: 'settle', tr: 'whip' },
   mediaViral: { name: 'My clips + viral captions', useMedia: true, bg: 'gradient', pal: [['#0b0b0b', '#3a0ca3']], text: { font: FONTS[9][0], bold: false, stroke: 10, strokeColor: '#000000', color: '#ffffff', hl: '#ffe14d', shadow: true, upper: true }, anim: 'karaoke', hook: 'slam', tr: 'whip', motion: 'punch' },
   media: { name: 'My photos & videos', useMedia: true, bg: 'aurora', pal: [['#6c3bd1', '#00d4ff']], text: { font: FONTS[1][0], bold: true, shadow: true, color: '#ffffff' }, anim: 'slideU', tr: 'fade' }
 };
@@ -1528,6 +1667,11 @@ const TEMPLATES = [
   { name: '🏆 Top 5', endSfx: 'drum-roll', theme: 'viral', music: 'Upbeat', pace: 'auto', script: 'Top 5 things you need to try\n#5 Sunrise hikes\n#4 Street food tours\n#3 Night markets\n#2 Hidden beaches\n#1 Travelling solo ✈️' },
   { name: '😈 POV', endSfx: 'bass-drop', theme: 'viral', music: 'Epic', pace: 'auto', script: 'POV: you\'re the villain but…\nyou were right the whole time\nand now everyone knows it 😈' },
   { name: '🎄 Holiday', sceneSfx: 'sparkle', theme: 'holiday', music: 'Chill', pace: 'auto', script: 'November 🍂\n👉 December 🎄\nThe lights are up\nHappy holidays ✨' },
+  { name: '🌙 Myth / fable', sceneSfx: 'page-flip', endSfx: 'magic', theme: 'storybook', music: 'Ambient', pace: 'auto', script: 'The Fox and the Moon\nLong ago, a little fox wanted to touch the moon\nShe climbed the tallest hill every night\nOne night, the stars made her a bridge\nAnd she learned the moon had been watching her too' },
+  { name: '✏️ Explainer', endSfx: 'ding', theme: 'whiteboard', music: 'Chill', pace: 'auto', script: 'How to remember anything\nLearn it once\nReview it the next day\nReview again in a week\nNow it sticks for months 🧠' },
+  { name: '⚡ Neon hype', endSfx: 'braam', theme: 'neon', music: 'Epic', pace: '2', script: 'Tonight\nOne stage\nNo limits\nAre you ready?' },
+  { name: '📰 Collage story', endSfx: 'sting', theme: 'collage', music: 'Upbeat', pace: 'auto', script: 'The internet\'s new obsession\nIt started with one post\nThen everyone tried it\nNow it\'s everywhere' },
+  { name: '🏷 Sale poster', sceneSfx: 'impact', endSfx: 'cha-ching', theme: 'poster', music: 'Upbeat', pace: '2', script: 'Big sale\n50% off\nThis weekend only\nShop now' },
   { name: '🎂 Birthday', endSfx: 'party-popper', theme: 'party', music: 'Upbeat', script: 'Happy Birthday! 🎉\nAnother year of amazing adventures\nYou make every day brighter\nHere\'s to you! 🎂' },
   { name: '✈️ Travel', theme: 'media', music: 'Upbeat', script: 'Summer Trip\nNew places\nNew faces\nMemories for life ✈️' },
   { name: '💪 Motivation', theme: 'minimal', music: 'Epic', script: 'Start where you are.\nUse what you have.\nDo what you can.\nKeep going.' },
@@ -1669,8 +1813,10 @@ async function genStory() {
     const txt = th.text.upper ? line.toUpperCase() : line;
     let size = clamp(Math.round(5200 / (txt.length + 18)), 60, 170);
     const isTitle = i === 0 && made.length > 1; if (isTitle) size = Math.round(size * 1.15); if (H > W) size = Math.round(size * 1.3);
-    const { upper, ...style } = th.text;
-    S.overlays.push(newOverlay('text', { ...style, text: txt, start: st, dur: Math.max(.6, end - st), size, x: 50, y: 50, wrap: 82, animIn: isTitle && th.hook ? th.hook : isTitle && !['words', 'karaoke', 'popwords'].includes(th.anim) ? 'pop' : th.anim, animOut: 'fade', loop: th.loop || 'none' }));
+    size = Math.round(size * (th.sizeMul || 1));
+    const { upper, ...style } = th.text, pos = (isTitle && th.titlePos) || th.pos, tall = H > W;
+    const place = pos ? { x: tall ? 50 : pos.x, y: pos.y, wrap: tall ? 84 : pos.wrap } : { x: 50, y: 50, wrap: 82 };
+    S.overlays.push(newOverlay('text', { ...style, ...(isTitle && th.title || {}), text: txt, start: st, dur: Math.max(.6, end - st), size, ...place, animIn: isTitle && th.hook ? th.hook : isTitle && !['words', 'karaoke', 'popwords'].includes(th.anim) ? 'pop' : th.anim, animOut: 'fade', loop: th.loop || 'none' }));
   });
   layout();
   const total = S.total - offset;
@@ -1896,7 +2042,7 @@ document.addEventListener('visibilitychange', () => {
 new ResizeObserver(fitCanvas).observe($('#wrap'));
 new ResizeObserver(() => renderTL()).observe($('#tl'));
 sizeBuffers(); setTool(mobile() ? null : 'media'); renderAll();
-if (document.fonts) Promise.all(['Anton', '"Bebas Neue"'].map(f => document.fonts.load('40px ' + f).catch(() => {}))).then(() => { if (!S.playing) draw(); });
+if (document.fonts) Promise.all(['40px Anton', '40px "Bebas Neue"', '40px "Cormorant Garamond"', 'italic 700 40px "Cormorant Garamond"', '400 40px Caveat', '700 40px Caveat'].map(f => document.fonts.load(f).catch(() => {}))).then(() => { if (!S.playing) draw(); });
 loadProject().then(() => { if (!S.clips.length && !S.overlays.length) openStart(); });
 </script>
 </body>
