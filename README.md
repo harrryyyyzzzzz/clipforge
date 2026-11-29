@@ -7,6 +7,7 @@ A video editor and video generator that runs entirely in your browser. It's one 
 ## ✨ Generate a video
 - **Text → Video:** write one line per scene. Clipforge designs each scene with an animated background, animated text, transitions and music. It comes with 18 templates, including trending formats (Year recap, Loading 0→100%, Before/After, Top 5, POV, Holiday), story formats (Myth / fable, Explainer, Collage story, Neon hype, Sale poster) plus Birthday, Travel, Motivation, Product promo, Channel intro, Fun facts and Love note, and 17 visual styles, including Storybook myth, Whiteboard doodles, Chalkboard, Neon outline, Paper collage and Bold type poster.
 - **Auto-edit my clips:** turns your photos and videos into a montage. It picks highlights, cuts on the beat of the music, and adds camera motion, a color look, transitions and titles.
+- **Long video → shorts:** give it a podcast, interview, class or livestream. Clipforge writes down every word (speech recognition runs on your computer, nothing is uploaded), scores 20–75 second moments that work on their own (a hook in the first seconds, a clear payoff, a twist, a real example) and flags risks like "may need earlier context". Pick one and it becomes a 9:16 short with the long pauses and "um"s cut, a hook title and captions timed to each spoken word. The first run downloads a speech model once (150 MB for English, 290 MB for any language).
 - **Music:** creates an original, royalty-free soundtrack (Upbeat, Chill, Epic or Ambient) at any length.
 - **Sound effects, added for you:** whooshes on transitions, a slam on the opening hook, and accents that fit each template (a camera shutter for each month of a year recap, a drum roll before #1, and so on).
 
@@ -15,7 +16,7 @@ A video editor and video generator that runs entirely in your browser. It's one 
 - Trim by dragging edges, split (`S`), duplicate, delete, undo/redo, snapping
 - 13 transitions: whip pan, zoom punch, crossfade, dip to black, flash, slide, wipe, circle, zoom, blur, glitch…
 - 9 looks (Cinematic, Vintage, Noir, Vivid, Dreamy…) plus manual color, vignette, grain and cinematic bars
-- Camera motion (zoom, pan, punch zoom, camera shake), crop, reframe, mirror, speed 0.25×–4×, volume, fades
+- Camera motion (zoom, pan, punch zoom, camera shake), crop, reframe (including whole frame on a blurred background), mirror, speed 0.25×–4×, volume, fades
 - Text with 9 style presets (including Hook, Captions and Tiny text) and 16 animations, including TikTok-style captions that highlight each word, a slam-in hook, quick snap and neon flicker
 - Bold condensed fonts (Anton, Bebas Neue), a storybook serif (Cormorant Garamond) and a handwritten font (Caveat)
 - Emoji stickers, picture-in-picture, split screen, and 11 animated backgrounds (storybook night, whiteboard doodles, neon frames, paper collage, bold poster and more)
@@ -42,9 +43,10 @@ It works on phones too: the tools move to a bottom bar and the panels slide up.
 - Projects are saved in the browser you used. Clearing your browser data removes them.
 - Some color effects may not work in older versions of Safari.
 - Built-in sound effects and sound search need the website version (they don't load when you open the downloaded file directly).
+- Long video → shorts works best with recordings up to about an hour. The English model is fast; the any-language one is slower.
 
 ## Credits
-The storybook, whiteboard, neon, collage and poster styles are drawn from scratch in Clipforge, following the published style notes in [OpenMotion](https://github.com/nexu-io/openmotion) (Apache-2.0). No OpenMotion code or media is included.
+The storybook, whiteboard, neon, collage and poster styles and the shortlist-first shorts workflow follow the published notes in [OpenMotion](https://github.com/nexu-io/openmotion) (Apache-2.0); all Clipforge code is written from scratch and no OpenMotion code or media is included. Speech recognition uses [Whisper](https://github.com/openai/whisper) through [Transformers.js](https://github.com/huggingface/transformers.js).
 
 ## License
 MIT. See [LICENSE](LICENSE).

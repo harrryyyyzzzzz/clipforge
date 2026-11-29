@@ -133,6 +133,13 @@ details.more[open]>summary::before{content:"－ "}
 #overlay h3{margin:0 0 12px}
 #overlay video{width:100%;max-height:50vh;border-radius:8px;background:#000;margin:10px 0}
 #overlay progress{width:100%;height:10px;margin:14px 0}
+.shl{display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow:auto;margin:6px 0 10px}
+.shi{border:1px solid #2a2f3d;border-radius:10px;padding:10px;background:#11141c}
+.shh{display:flex;gap:8px;align-items:center;font-size:13px}.shh span{color:#9aa3b8}
+.shs{margin-left:auto;min-width:64px;text-align:right;padding:1px 8px;border-radius:9px;color:#fff!important;font-weight:700;background:linear-gradient(90deg,#6c3bd1 var(--v),#2a2f3d var(--v))}
+.shi q{display:block;margin:6px 0;font-style:italic;color:#e8ebf3}
+.shw{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}.shw span{font-size:11px;padding:2px 7px;border-radius:8px;background:#1e2433;color:#b9c2d6}.shw .r{background:#3a2a12;color:#ffcf80}
+.shi .row{margin:0}
 #overlay details{margin:6px 0 10px}
 #overlay details>summary{cursor:pointer;color:var(--accent);padding:6px 0;font-weight:600}
 .tabs{display:flex;gap:4px;margin-bottom:14px;border-bottom:1px solid var(--line);overflow-x:auto}
@@ -146,7 +153,7 @@ details.more[open]>summary::before{content:"－ "}
 .fmt .shape{display:inline-block;border:2px solid currentColor;border-radius:3px;flex:none}
 .fmt button.on{border-color:var(--accent);background:#6c8cff22}
 .fmt small{color:var(--muted)}
-.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .card{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:16px;border-radius:12px;text-align:left;white-space:normal}
 .card .ic{font-size:26px}.card b{font-size:15px;color:var(--text)}.card span{color:var(--muted);font-size:12px}
 .card .txt{display:flex;flex-direction:column;gap:3px}
@@ -482,6 +489,7 @@ function addMediaBlob(blob, name, type, opts = {}) {
       if (settled) return; settled = true; clearTimeout(timer); freeProbe();
       renderBin(); renderTL(); if (!S.playing) draw(); if (opts.autoAdd) addToTimeline(m);
       if ($('#ovBox [data-needs-media]')) openGenerator('montage');
+      if ($('#ovBox [data-needs-long]') && (type === 'video' || type === 'audio')) { SHORTS.pick = id; openShorts(); }
       const mc = $('#mCount'); if (mc) mc.textContent = visualMedia().length;
       resolve(m);
     };
@@ -678,9 +686,17 @@ const GRAIN = (() => { const c = document.createElement('canvas'); c.width = c.h
 const SEEDS = new Map();
 function seeded(id) { if (!SEEDS.has(id)) { const r = mulberry(id * 9973 + 7); SEEDS.set(id, Array.from({ length: 120 }, () => [r(), r(), r(), r()])); } return SEEDS.get(id); }
 
+const BLUR_C = document.createElement('canvas');
 function drawFit(x, src, w, h, fit, z = 1, ox = 0, oy = 0) {
   const sw = src.videoWidth || src.naturalWidth, sh = src.videoHeight || src.naturalHeight;
   if (!sw || !sh) return;
+  if (fit === 'blurfill') { // whole frame on a soft, darkened copy of itself (scaled down then up = cheap blur)
+    const bw = Math.max(8, Math.round(w / 24)), bh = Math.max(8, Math.round(h / 24));
+    if (BLUR_C.width !== bw || BLUR_C.height !== bh) { BLUR_C.width = bw; BLUR_C.height = bh; }
+    const bx = BLUR_C.getContext('2d'), c = Math.max(bw / sw, bh / sh); bx.drawImage(src, (bw - sw * c) / 2, (bh - sh * c) / 2, sw * c, sh * c);
+    x.save(); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(BLUR_C, 0, 0, w, h); x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(0, 0, w, h); x.restore();
+    fit = 'contain';
+  }
   const sc = (fit === 'cover' ? Math.max(w / sw, h / sh) : Math.min(w / sw, h / sh)) * z;
   const dw = sw * sc, dh = sh * sc;
   x.drawImage(src, (w - dw) / 2 + ox, (h - dh) / 2 + oy, dw, dh);
@@ -1020,7 +1036,8 @@ function paintText(x, o, lt, reveal) {
   const cap = o.animIn === 'karaoke' || o.animIn === 'popwords';
   if (cap) { // CapCut-style captions: the spoken word is highlighted
     const total = lines.join(' ').split(/\s+/).filter(Boolean).length, pos = reveal * total;
-    const cur = Math.min(total - 1, Math.floor(pos)), f = pos - cur, sp = x.measureText(' ').width;
+    let cur = Math.min(total - 1, Math.floor(pos)), f = pos - cur; const sp = x.measureText(' ').width;
+    if (o.wt && o.wt.length) { cur = 0; for (let i = 0; i < o.wt.length; i++) if (lt >= o.wt[i]) cur = i; f = clamp((lt - o.wt[cur]) / .25, 0, 1); } // timed to the speech
     let n = 0;
     lines.forEach((l, i) => {
       const ws = l.split(' ').filter(Boolean); let wx = -widths[i] / 2; const ly = top + i * lh;
@@ -1446,7 +1463,7 @@ const FIL = [['b', 'Brightness', 'range', { min: 0, max: 200, u: '%' }], ['c', '
   ['vig', 'Vignette', 'range', { min: 0, max: 1, step: .05 }], ['grain', 'Film grain', 'range', { min: 0, max: 1, step: .05 }], ['bars', 'Cinematic bars', 'checkbox']];
 const LOOK = ['preset', 'Look', 'select', { options: LOOK_NAMES }];
 const MOTION = ['motion', 'Camera motion', 'select', { options: MOTIONS }];
-const FRAMING = [['fit', 'Framing', 'select', { options: [['contain', 'Fit whole frame (bars)'], ['cover', 'Fill frame (crop)']] }],
+const FRAMING = [['fit', 'Framing', 'select', { options: [['contain', 'Fit whole frame (bars)'], ['cover', 'Fill frame (crop)'], ['blurfill', 'Whole frame on blurred background']] }],
   ['zoom', 'Zoom / crop', 'range', { min: 1, max: 3, step: .05, u: '×' }], ['panx', 'Move left ↔ right', 'range', { min: -50, max: 50, u: '%' }], ['pany', 'Move up ↕ down', 'range', { min: -50, max: 50, u: '%' }], ['flip', 'Mirror (flip)', 'checkbox']];
 const FADE = ['fade', 'Fade from/to black', 'range', { min: 0, max: 2, step: 0.1, u: 's' }];
 const TRTYPE = ['trType', 'Transition in', 'select', { options: TRANSITIONS }];
@@ -1683,8 +1700,10 @@ const TEMPLATES = [
 const visualMedia = () => S.media.filter(m => (m.type === 'image' || m.type === 'video') && m.duration);
 const opt = (arr, sel) => arr.map(([v, l]) => `<option value="${esc(v)}" ${v === sel ? 'selected' : ''}>${l}</option>`).join('');
 let genTab = 'story';
+const genTabs = tab => `<h3>✨ Create</h3><div class="tabs">${[['story', 'From text'], ['montage', 'From my clips'], ['shorts', 'Long video → shorts'], ['music', 'Music']].map(([k, l]) => `<button data-gt="${k}" class="${tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
 function openGenerator(tab = genTab) {
   genTab = tab; pause();
+  if (tab === 'shorts') return openShorts();
   const vis = visualMedia(), auds = S.media.filter(m => m.type === 'audio' && m.duration && !m.sfx && !m.credit);
   const moodOpts = Object.keys(MOODS).map(k => [k, k]);
   const aspectSel = `<div class="field"><label>Format</label><select id="gAspect">${opt(ASPECTS, W + 'x' + H)}</select></div>`;
@@ -1733,10 +1752,7 @@ function openGenerator(tab = genTab) {
     </div>
     <div class="field chk"><label><input type="checkbox" id="uAdd" checked> Add it to the video</label></div>
     <div class="row"><button class="magic" id="gGo">🎵 Make music</button><button id="gClose">Cancel</button></div>`;
-  showOverlay(`<h3>✨ Create</h3><div class="tabs">
-    <button data-gt="story" class="${tab === 'story' ? 'on' : ''}">From text</button>
-    <button data-gt="montage" class="${tab === 'montage' ? 'on' : ''}">From my clips</button>
-    <button data-gt="music" class="${tab === 'music' ? 'on' : ''}">Music</button></div>${body}`, true);
+  showOverlay(genTabs(tab) + body, true);
   $('#gClose').onclick = hideOverlay;
   document.querySelectorAll('[data-gt]').forEach(b => b.onclick = () => openGenerator(b.dataset.gt));
   document.querySelectorAll('[data-tpl]').forEach(b => b.onclick = () => { const t = TEMPLATES[+b.dataset.tpl]; $('#gScript').value = t.script; $('#gTheme').value = t.theme; $('#gMusic').value = t.music; $('#gPace').value = t.pace || 'auto'; });
@@ -1755,6 +1771,7 @@ function openStart() {
     <div class="cards">
       <button class="card hero" data-go="text"><span class="ic">✨</span><span class="txt"><b>Make from text</b><span>Type a few lines and get a finished video with music.</span></span></button>
       <button class="card" data-go="auto"><span class="ic">🎬</span><span class="txt"><b>Auto-edit my clips</b><span>Add photos &amp; videos and get a montage cut to the beat.</span></span></button>
+      <button class="card" data-go="shorts"><span class="ic">📱</span><span class="txt"><b>Long video → shorts</b><span>Finds the best moments in a podcast or talk and cuts them into captioned shorts.</span></span></button>
       <button class="card" data-go="blank"><span class="ic">✂️</span><span class="txt"><b>Edit it myself</b><span>Start with an empty timeline.</span></span></button>
     </div>
     ${has ? `<div class="row" style="margin-top:16px"><button class="primary" data-go="continue">← Continue my current video</button></div>` : ''}</div>`, true);
@@ -1763,6 +1780,7 @@ function openStart() {
     const g = b.dataset.go;
     if (g === 'text') openGenerator('story');
     else if (g === 'auto') openGenerator('montage');
+    else if (g === 'shorts') openGenerator('shorts');
     else if (g === 'continue') hideOverlay();
     else {
       if (has) { if (!confirm('Start a new empty video? Your current timeline will be cleared (Undo brings it back).')) return; commit(); clearTimeline(); renderAll(); }
@@ -1873,6 +1891,222 @@ async function genMontage() {
   if (mus) S.audios.push({ id: uid++, mid: mus.id, start: offset, in: 0, out: Math.min(mus.duration, S.total - offset), volume: .9, fi: .2, fo: 2 });
   if (sfxOn) { busy('Adding sound effects…'); const made = S.clips.filter(c => c.start >= offset - .01); await autoSfx(made, outro ? { endSfx: 'sting' } : null, true); }
   finishGen('Montage ready — press Play ▶');
+}
+/* ================= long video → shorts (shortlist first, then cut) =================
+   Speech-to-text runs on this computer with Whisper (transformers.js); nothing is uploaded. */
+const ASR_MODELS = [['onnx-community/whisper-tiny.en_timestamped', 'Fast — English (150 MB download, first time only)'], ['onnx-community/whisper-base_timestamped', 'Any language — slower (290 MB download, first time only)']];
+const ASR_WORKER = `import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1';
+env.allowLocalModels = false;
+let asr = null, cur = '';
+self.onmessage = async ({ data }) => {
+  try {
+    if (!asr || cur !== data.model) {
+      let device = 'wasm'; // full-precision models only: the compressed ones give wrong word timings
+      try { if (!/tiny/.test(data.model) && navigator.gpu && await navigator.gpu.requestAdapter()) device = 'webgpu'; } catch (e) {}
+      const files = {};
+      asr = await pipeline('automatic-speech-recognition', data.model, { device, dtype: 'fp32',
+        progress_callback: p => { if (p.status === 'progress' && p.total) { files[p.file] = [p.loaded, p.total]; let a = 0, b = 0; for (const [l, t] of Object.values(files)) { a += l; b += t; } self.postMessage({ type: 'load', p: a / b }); } } });
+      cur = data.model;
+    }
+    const sr = 16000, audio = data.audio, words = [];
+    for (let off = 0; off < audio.length;) { // ~5 minute blocks, each cut at the quietest moment of its last 20 s
+      let end = Math.min(audio.length, off + 300 * sr);
+      if (end < audio.length) {
+        let best = end, low = Infinity;
+        for (let i = end - 20 * sr; i < end; i += sr / 10) { let q = 0; for (let k = i; k < i + sr / 5; k++) q += audio[k] * audio[k]; if (q < low) { low = q; best = i + sr / 10; } }
+        end = best;
+      }
+      const t0 = off / sr, out = await asr(audio.subarray(off, end), { return_timestamps: 'word', chunk_length_s: 30, stride_length_s: 5 });
+      for (const c of out.chunks || []) {
+        const st = t0 + c.timestamp[0], en = t0 + (c.timestamp[1] ?? c.timestamp[0] + .3), w = String(c.text).trim();
+        const prev = words[words.length - 1];
+        if (prev && /^[,.][0-9]/.test(w)) { prev.w += w; prev.e = Math.max(prev.e, en); } // "10" + ",000"
+        else if (w) words.push({ w, s: st, e: Math.max(st + .05, en) });
+      }
+      off = end; self.postMessage({ type: 'prog', p: off / audio.length });
+    }
+    self.postMessage({ type: 'done', words });
+  } catch (e) { self.postMessage({ type: 'error', msg: String(e && e.message || e) }); }
+};`;
+const SHORTS = { pick: null, worker: null, data: new Map() }; // data: media id → { words, rms, list, made }
+const longMedia = () => S.media.filter(m => (m.type === 'video' || m.type === 'audio') && m.duration >= 45 && !m.generated && !m.sfx && !m.credit);
+const SENT_END = /[.?!]["')\]]?$/;
+const HOOK_WORDS = /\b(secret|mistake|never|always|biggest|worst|best|truth|nobody|everyone|stop|wrong|why|how|what if|imagine|crazy|insane|honestly|problem|money|million|billion|lesson|realized|changed|hack|trick|most people)\b/i;
+const BACKREF = /^(and|so|but|because|or|also|then|that|this|it|it's|which|he|she|they|them|those|these|yeah|right|exactly|like i said|as i said)\b/i;
+const TOC = /\b(today we('| a)re going to|in this (episode|video|course|lesson|talk)|welcome (back )?to|let's get started|before we (start|begin)|first of all|agenda|subscribe)\b/i;
+const CONTRAST = /\b(but|instead|turns out|actually|however|the problem is|the truth is|surprisingly|until)\b/i;
+const SHIFT = /\b(anyway|let's move on|moving on|next thing|where was i|quick break|that was basically it|thanks for (listening|watching)|see you next)\b/i;
+const PAYOFF = /\b(so the|that's why|the key|the lesson|the point|bottom line|what i learned|the answer|that's how|which means|the trick|the secret)\b/i;
+function scoreRange(sents, i, j, rms) {
+  const s = sents[i].s, e = sents[j].e, d = e - s, first = sents[i].text, last = sents[j].text, all = sents.slice(i, j + 1).map(x => x.text).join(' ');
+  let sc = 30; const why = [], risk = [];
+  if (/\?/.test(first)) { sc += 12; why.push('Opens with a question'); }
+  if (HOOK_WORDS.test(first)) { sc += 10; why.push('Strong first line'); }
+  if (/\byou(r|'re)?\b/i.test(first)) { sc += 6; why.push('Talks to the viewer'); }
+  if (/\d|\b(two|three|five|ten|hundred|thousand|million|percent)\b/i.test(all)) { sc += 8; why.push('Specific numbers or example'); }
+  if (CONTRAST.test(all)) { sc += 6; why.push('Has a twist'); }
+  if (PAYOFF.test(all)) { sc += 8; why.push('Clear payoff'); }
+  if (/!/.test(all)) sc += 3;
+  sc += first.split(/\s+/).length <= 14 ? 5 : -4;
+  if (d >= 30 && d <= 60) sc += 6;
+  const wps = all.split(/\s+/).length / d; if (wps < 1.6) { sc -= 10; risk.push('Slow, long pauses'); } else if (wps > 2.2) sc += 4;
+  if (rms && rms.length) {
+    const seg = rms.slice(Math.floor(s * 10), Math.ceil(e * 10)), m = seg.reduce((a, b) => a + b, 0) / Math.max(1, seg.length), g = rms.reduce((a, b) => a + b, 0) / rms.length;
+    if (m > g * 1.15) { sc += 6; why.push('More energy than usual'); } else if (m < g * .6) { sc -= 4; risk.push('Quiet audio'); }
+  }
+  if (BACKREF.test(first)) { sc -= 14; risk.push('May need earlier context'); }
+  if (TOC.test(all)) { sc -= 15; risk.push('Sounds like an intro or summary'); }
+  if (!SENT_END.test(last)) { sc -= 8; risk.push('Ending may be cut off'); }
+  if (sents.slice(i, j + 1).some(x => SHIFT.test(x.text))) { sc -= 25; risk.push('Changes topic midway'); }
+  return { s, e, score: clamp(Math.round(sc), 0, 100), hook: first, why: why.slice(0, 3), risk };
+}
+function findMoments(words, rms, total) {
+  const sents = []; let cur = [];
+  words.forEach((w, i) => { cur.push(w); const gap = words[i + 1] ? words[i + 1].s - w.e : 9; if (SENT_END.test(w.w) || gap > 1.2) { sents.push(cur); cur = []; } });
+  if (cur.length) sents.push(cur);
+  const ss = sents.map(ws => ({ s: ws[0].s, e: ws[ws.length - 1].e, text: ws.map(w => w.w).join(' ') }));
+  const cands = [];
+  for (let i = 0; i < ss.length; i++) {
+    let best = null;
+    for (let j = i; j < ss.length; j++) { const d = ss[j].e - ss[i].s; if (d > 75) break; if (d < 20) continue; const c = scoreRange(ss, i, j, rms); if (!best || c.score > best.score) best = c; }
+    if (best) cands.push(best);
+  }
+  cands.sort((a, b) => b.score - a.score);
+  const maxN = clamp(Math.ceil(total / 60 / 5), 4, 12), picked = []; let used = 0;
+  for (const c of cands) {
+    if (picked.length >= maxN) break;
+    if (picked.some(p => c.s < p.e + 2 && c.e > p.s - 2) || used + c.e - c.s > total / 2) continue;
+    picked.push(c); used += c.e - c.s;
+  }
+  return picked;
+}
+function asrWorker() { return SHORTS.worker || (SHORTS.worker = new Worker(URL.createObjectURL(new Blob([ASR_WORKER], { type: 'text/javascript' })), { type: 'module' })); }
+async function transcribe(m, model, onP) {
+  onP('Reading the audio…', 0);
+  const ab = await new OfflineAudioContext(1, 16000, 16000).decodeAudioData(await m.blob.arrayBuffer()); // resampled to 16 kHz for Whisper
+  const n = ab.length, audio = new Float32Array(n);
+  for (let c = 0; c < ab.numberOfChannels; c++) { const d = ab.getChannelData(c); for (let i = 0; i < n; i++) audio[i] += d[i] / ab.numberOfChannels; }
+  const rms = []; for (let i = 0; i < n; i += 1600) { let q = 0; const e = Math.min(n, i + 1600); for (let k = i; k < e; k++) q += audio[k] * audio[k]; rms.push(+Math.sqrt(q / (e - i)).toFixed(4)); } // loudness, 10 per second
+  const mins = (n / 16000 / 60).toFixed(0);
+  const words = await new Promise((res, rej) => {
+    const w = asrWorker();
+    w.onmessage = ({ data }) => {
+      if (data.type === 'load') onP('Downloading the speech model (first time only)…', data.p);
+      else if (data.type === 'prog') onP(`Listening to ${mins} min of speech…`, data.p);
+      else if (data.type === 'done') res(data.words); else rej(new Error(data.msg));
+    };
+    w.onerror = e => rej(new Error(e.message || 'Speech model failed to load'));
+    SHORTS.reject = rej;
+    w.postMessage({ model, audio }, [audio.buffer]);
+  });
+  return { words, rms };
+}
+function openShorts() {
+  genTab = 'shorts'; pause();
+  const long = longMedia(), m = media(SHORTS.pick) && long.includes(media(SHORTS.pick)) ? media(SHORTS.pick) : long[0], D = m && SHORTS.data.get(m.id);
+  if (!long.length) {
+    showOverlay(genTabs('shorts') + `<div data-needs-long><button class="bigpick" id="shAdd">＋ Choose a long video or recording</button>
+      <p class="help">A podcast, interview, class or livestream (about 5–60 minutes works best). Clipforge writes down what's said, scores the moments that work on their own, and lets you pick. Speech is recognised on your computer — nothing is uploaded.</p></div>
+      <div class="row"><button id="gClose">Cancel</button></div>`, true);
+  } else if (!D || !D.list) {
+    showOverlay(genTabs('shorts') + `
+      <div class="field"><label>Recording</label><select id="shSrc">${opt(long.map(x => [String(x.id), (x.type === 'video' ? '🎬 ' : '🎙 ') + x.name + ' · ' + fmt(x.duration)]), String(m.id))}</select></div>
+      <p class="help" style="margin-top:0"><button id="shAdd" style="padding:2px 8px">＋ Add another</button></p>
+      <div class="field"><label>Speech recognition</label><select id="shModel">${opt(ASR_MODELS, ASR_MODELS[0][0])}</select></div>
+      <p class="help">Clipforge writes down every word with its timing, then scores 20–75 second moments that make sense on their own: a hook in the first seconds, a clear payoff, a twist, a real example. You pick which ones to make. Runs on your computer and nothing is uploaded; an hour of speech can take several minutes.</p>
+      <div class="row"><button class="magic" id="shGo">🔎 Find the best moments</button><button id="gClose">Cancel</button></div>`, true);
+    $('#shSrc').onchange = e => { SHORTS.pick = +e.target.value; openShorts(); };
+    $('#shGo').onclick = () => runShortlist(media(+$('#shSrc').value), $('#shModel').value);
+  } else {
+    const fw = D.list.length < 4 ? `<p class="help">Only ${D.list.length} moment${D.list.length === 1 ? '' : 's'} in this recording stand${D.list.length === 1 ? 's' : ''} on ${D.list.length === 1 ? 'its' : 'their'} own well, so the list is short rather than padded.</p>` : '';
+    showOverlay(genTabs('shorts') + `<p class="help" style="margin-top:0"><b>${esc(m.name)}</b> · ${D.words.length} words · ${D.list.length} moment${D.list.length === 1 ? '' : 's'} found. Make one, check it, export it, then come back here for the next.</p>${fw}
+      <div class="shl">${D.list.map((c, i) => `<div class="shi"><div class="shh"><b>#${i + 1}</b> <span>${fmt(c.s)}–${fmt(c.e)} · ${Math.round(c.e - c.s)}s</span><span class="shs" style="--v:${c.score}%">${c.score}</span></div>
+        <q>${esc(c.hook)}</q>
+        <div class="shw">${c.why.map(w => `<span>${esc(w)}</span>`).join('')}${c.risk.map(w => `<span class="r">⚠ ${esc(w)}</span>`).join('')}</div>
+        <div class="row"><button data-shplay="${i}">▶ Listen</button><button class="${D.made.has(i) ? '' : 'magic'}" data-shmake="${i}">${D.made.has(i) ? '✓ Made — make again' : '✨ Make this short'}</button></div></div>`).join('')}</div>
+      <div class="grid2"><div class="field"><label>Framing</label><select id="shFit">${opt([['cover', 'Fill the screen (one speaker)'], ['blurfill', 'Whole frame on blur (2 people, screens)']], SHORTS.fit || 'cover')}</select></div>
+        <div class="field"><label>Captions</label><select id="shCap">${opt([['karaoke', 'Highlight each word'], ['popwords', 'Pop on each word'], ['none', 'No captions']], SHORTS.cap || 'karaoke')}</select></div></div>
+      <div class="row"><button id="shRedo">↺ Other recording</button><button id="gClose">Close</button></div>`, true);
+    $('#shFit').onchange = e => SHORTS.fit = e.target.value; $('#shCap').onchange = e => SHORTS.cap = e.target.value;
+    document.querySelectorAll('[data-shplay]').forEach(b => b.onclick = () => listenShort(m, D.list[+b.dataset.shplay], b));
+    document.querySelectorAll('[data-shmake]').forEach(b => b.onclick = () => { stopListen(); D.made.add(+b.dataset.shmake); makeShort(m, D, D.list[+b.dataset.shmake]); });
+    $('#shRedo').onclick = () => { stopListen(); D.list = null; openShorts(); };
+  }
+  $('#gClose').onclick = () => { stopListen(); hideOverlay(); };
+  document.querySelectorAll('[data-gt]').forEach(b => b.onclick = () => { stopListen(); openGenerator(b.dataset.gt); });
+  if ($('#shAdd')) $('#shAdd').onclick = () => { const f = $('#file'); f.accept = 'video/*,audio/*'; f.click(); setTimeout(() => f.accept = '', 1000); };
+}
+async function runShortlist(m, model) {
+  let D = SHORTS.data.get(m.id);
+  if (!D) { const saved = await DB.get('kv', 'tr:' + m.id).catch(() => null); if (saved && saved.model === model && saved.v === 2) SHORTS.data.set(m.id, D = { ...saved, made: new Set() }); }
+  if (!D) {
+    showOverlay(`<h3><span class="spin"></span><span id="shMsg">Starting…</span></h3><progress id="shBar" value="0" max="1"></progress>
+      <p class="help">Speech is recognised on your computer. Keep this tab open.</p><div class="row"><button id="shCancel">Cancel</button></div>`);
+    $('#shCancel').onclick = () => { if (SHORTS.worker) SHORTS.worker.terminate(); SHORTS.worker = null; if (SHORTS.reject) SHORTS.reject(new Error('cancelled')); };
+    try {
+      const r = await transcribe(m, model, (msg, p) => { const a = $('#shMsg'), b = $('#shBar'); if (a) a.textContent = msg; if (b) b.value = p; });
+      D = { model, words: r.words, rms: r.rms, made: new Set() }; SHORTS.data.set(m.id, D);
+      DB.put('kv', { model, v: 2, words: D.words, rms: D.rms }, 'tr:' + m.id).catch(() => {});
+    } catch (e) {
+      SHORTS.pick = m.id; openShorts();
+      if (e.message !== 'cancelled') toast(/fetch|network|import/i.test(e.message) ? 'Could not download the speech model. Check your internet and try again.' : /decode|EncodingError/i.test(e.message) ? 'Could not read the sound in this file.' : 'Speech recognition failed: ' + e.message);
+      return;
+    }
+  }
+  if (!D.words.length) { SHORTS.pick = m.id; openShorts(); return toast('No speech found in this recording'); }
+  D.list = findMoments(D.words, D.rms, m.duration); SHORTS.pick = m.id; openShorts();
+  if (!D.list.length) toast('No moments of 20–75 seconds stood out. Try a longer recording.');
+}
+let listenEl = null;
+function stopListen() { if (listenEl) { listenEl.pause(); listenEl = null; } document.querySelectorAll('[data-shplay]').forEach(b => b.textContent = '▶ Listen'); }
+function listenShort(m, c, btn) {
+  const again = listenEl && listenEl._c === c; stopListen(); if (again) return;
+  listenEl = new Audio(m.url); listenEl._c = c; listenEl.currentTime = c.s; listenEl.play().catch(() => {}); btn.textContent = '■ Stop';
+  listenEl.ontimeupdate = () => { if (listenEl && listenEl.currentTime >= c.e) stopListen(); };
+}
+function makeShort(m, D, c) {
+  const FILL = /^(um+|uh+|uhm+|erm+|hmm+|ah+|eh+|mm+)[,.!?]*$/i;
+  const all = D.words.filter(w => w.s >= c.s - .05 && w.s < c.e + .05), ws = [], ranges = [];
+  const sorted = D.rms.filter(v => v > .001).sort((x, y) => x - y), thr = (sorted[sorted.length >> 1] || 0) * .25;
+  const quiet = (t1, t2) => { const f = D.rms.slice(Math.ceil(t1 * 10), Math.floor(t2 * 10)); return f.length > 2 && f.filter(v => v < thr).length / f.length > .8; }; // never cut speech the transcript missed
+  let a = null, b = 0, skipped = false;
+  for (const w of all) { // cut long pauses and filler sounds, keep natural breaths
+    if (FILL.test(w.w)) { skipped = true; continue; }
+    if (a === null) a = Math.max(0, w.s - .12);
+    else if (w.s - b > (skipped ? .45 : .7) && (skipped || quiet(b + .1, w.s - .1))) { ranges.push([a, Math.min(w.s - .05, b + .2)]); a = w.s - .1; }
+    else if (w.s - b > 1) { // speech the transcript missed: cut only the silent stretch inside it
+      let r0 = -1, best = [0, 0];
+      for (let k = Math.ceil(b * 10); k <= Math.floor(w.s * 10); k++) { const q = (D.rms[k] ?? 1) < thr; if (q && r0 < 0) r0 = k; if ((!q || k === Math.floor(w.s * 10)) && r0 >= 0) { if (k - r0 > best[1] - best[0]) best = [r0, k]; r0 = -1; } }
+      if (best[1] - best[0] >= 7) { ranges.push([a, best[0] / 10 + .15]); a = best[1] / 10 - .15; }
+    }
+    b = w.e; skipped = false; ws.push(w);
+  }
+  if (a === null) return toast('No words in this moment');
+  ranges.push([a, Math.min(m.duration, b + .35)]);
+  const cum = []; let acc = 0; for (const [x, y] of ranges) { cum.push(acc); acc += y - x; }
+  const map = t => { for (let i = ranges.length - 1; i >= 0; i--) if (t >= ranges[i][0]) return cum[i] + Math.min(t, ranges[i][1]) - ranges[i][0]; return 0; };
+  setAspect('1080x1920', true); startGen('replace');
+  if (m.type === 'video') for (const [x, y] of ranges) S.clips.push(newClip('video', { mid: m.id, in: x, out: y, fit: SHORTS.fit || 'cover', volume: 1 }));
+  else {
+    S.clips.push(newClip('bg', { bgStyle: 'aurora', color: '#6c3bd1', color2: '#00d4ff', out: acc }));
+    ranges.forEach(([x, y], i) => S.audios.push({ id: uid++, mid: m.id, start: cum[i], in: x, out: y, volume: 1, fi: 0, fo: 0 }));
+  }
+  layout();
+  const hw = c.hook.split(/\s+/), hook = (hw.length > 8 ? hw.slice(0, 7).join(' ') + '…' : c.hook).replace(/[.,]$/, '').toUpperCase();
+  S.overlays.push(newOverlay('text', { ...TEXT_PRESETS.Hook, text: hook, start: 0, dur: acc, y: 13, size: 66, stroke: 10, animIn: 'snap', wrap: 86 }));
+  const cap = SHORTS.cap || 'karaoke';
+  if (cap !== 'none') {
+    let grp = [];
+    const flush = () => {
+      if (!grp.length) return;
+      const st = map(grp[0].s), text = grp.map(w => w.w.replace(/[,;:]$/, '').toUpperCase());
+      S.overlays.push(newOverlay('text', { ...TEXT_PRESETS.Captions, text: text.join(' '), start: st, dur: Math.max(.3, map(grp[grp.length - 1].e) + .15 - st), wt: grp.map(w => Math.max(0, map(w.s) - st)), y: 72, wrap: 84, animIn: cap, animOut: 'none' }));
+      grp = [];
+    };
+    ws.forEach((w, i) => { grp.push(w); const next = ws[i + 1], chars = grp.map(x => x.w).join(' ').length; if (!next || grp.length >= 4 || chars > 16 || /[.?!,]$/.test(w.w) || next.s - w.e > .5) flush(); });
+    const caps = S.overlays.filter(o => o.wt); caps.forEach((o, i) => { const n = caps[i + 1]; if (n && o.start + o.dur > n.start) o.dur = Math.max(.2, n.start - o.start); });
+  }
+  finishGen('Short ready — play it, then ⬇ Export. Come back to ✨ Create for the next one.');
 }
 async function genMusicOnly() {
   const mood = $('#uMood').value, L = clamp(+$('#uLen').value || 30, 5, 300), add = $('#uAdd').checked;
