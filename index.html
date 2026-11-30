@@ -1712,13 +1712,17 @@ function openGenerator(tab = genTab) {
   const modeSel = `<div class="field"><label>Put it</label><select id="gMode"><option value="replace">Replace my timeline</option><option value="append">Add after what's there</option></select></div>`;
   let body = '';
   if (tab === 'story') body = `
-    <p class="help" style="margin-top:0">Pick a template or write your own — one line per scene. You get animated scenes, text, transitions and music.</p>
+    <p class="help" style="margin-top:0">Pick a template or write your own — one line per scene. You get animated scenes, text, transitions, music and, if you like, a voice that reads it.</p>
     <div class="chips">${TEMPLATES.map((t, i) => `<button data-tpl="${i}">${t.name}</button>`).join('')}</div>
     <div class="field"><label>Your script — one line per scene</label><textarea id="gScript" rows="5" placeholder="My trip to Japan\nTokyo at night\nThe best ramen ever\nSee you next time!"></textarea></div>
     <div class="grid2">
       <div class="field"><label>Style</label><select id="gTheme">${opt(Object.entries(THEMES).map(([k, v]) => [k, v.name]), 'aurora')}</select></div>
       <div class="field"><label>Music</label><select id="gMusic">${opt([['none', 'No music'], ...moodOpts.map(([k]) => [k, k + ' (new)']), ...auds.map(a => ['mid:' + a.id, '♪ ' + a.name])], 'Chill')}</select></div>
+      <div class="field"><label>🎙 Voice (reads your script aloud)</label><select id="gVoice">${opt([['none', 'No voice'], ...VOICES.map(([k, n]) => [k, n])], VOICE.last || 'none')}</select></div>
+      <div class="field"><label>Delivery</label><select id="gDelivery">${opt([['0.88', 'Calm storyteller'], ['1', 'Natural'], ['1.12', 'Energetic']], VOICE.speed || '0.88')}</select></div>
     </div>
+    <div class="field chk"><label><input type="checkbox" id="gVoiceOnly"> Only make the voice: one clip per line on the timeline, so I can edit the rest myself</label></div>
+    <p class="help" id="gVoiceHelp" style="margin:0 0 6px">The voice runs on your computer (free, nothing uploaded). The first time downloads it once (about 90 MB). Tip: “…” adds a dramatic pause, “!” adds energy, short lines sound bigger.</p>
     <details><summary>More options</summary><div class="grid2">
       <div class="field"><label>Time per scene</label><select id="gPace">${opt([['auto', 'Automatic (by length)'], ['2', '2 seconds'], ['3', '3 seconds'], ['4', '4 seconds'], ['6', '6 seconds']], 'auto')}</select></div>
       ${aspectSel}${modeSel}</div></details>
@@ -1760,6 +1764,7 @@ function openGenerator(tab = genTab) {
   document.querySelectorAll('[data-tpl]').forEach(b => b.onclick = () => { const t = TEMPLATES[+b.dataset.tpl]; $('#gScript').value = t.script; $('#gTheme').value = t.theme; $('#gMusic').value = t.music; $('#gPace').value = t.pace || 'auto'; });
   if ($('#mAdd')) $('#mAdd').onclick = () => $('#file').click();
   document.querySelectorAll('#gAspect').forEach(s => s.onchange = e => setAspect(e.target.value));
+  ['gVoice', 'gDelivery'].forEach(k => { const el = $('#' + k); if (el) el.onchange = () => { VOICE[k === 'gVoice' ? 'last' : 'speed'] = el.value; }; });
   const go = $('#gGo'); if (go) go.onclick = () => ({ story: genStory, montage: genMontage, music: genMusicOnly })[tab]().catch(err => { console.error(err); hideOverlay(); toast('Something went wrong: ' + err.message); });
 }
 
@@ -1813,14 +1818,79 @@ function clipFromMedia(m, d, i, extra = {}) {
 }
 function startGen(mode) { commit(); if (mode === 'replace') clearTimeline(); layout(); return S.total; }
 function finishGen(msg) { hideOverlay(); S.sel = null; cleanupGenerated(); renderAll(); seek(0); toast(msg || 'Video generated — press Play ▶'); }
+/* ================= voice: Kokoro text-to-speech, running in the browser =================
+   Kokoro-82M (Apache-2.0) via kokoro-js. Each line is spoken phrase by phrase so pauses can be shaped and every word gets a time. */
+const VOICES = [['bm_george', 'George: deep British narrator'], ['bm_fable', 'Fable: warm British storyteller'], ['am_michael', 'Michael: calm American male'], ['am_fenrir', 'Fenrir: strong American male'],
+  ['bf_emma', 'Emma: soft British female'], ['af_heart', 'Heart: warm American female'], ['af_bella', 'Bella: bright American female'], ['af_nicole', 'Nicole: gentle, close whisper-like']];
+const VOICE = { worker: null, n: 0, wait: new Map() };
+const TTS_WORKER = `import { KokoroTTS } from 'https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm';
+let tts;
+self.onmessage = async e => {
+  const { id, text, voice, speed } = e.data;
+  try {
+    if (!tts) tts = await KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', { dtype: 'q8', device: 'wasm',
+      progress_callback: p => { if (p.status === 'progress' && p.total > 5e6) self.postMessage({ id, dl: p.loaded / p.total }); } });
+    const a = await tts.generate(text, { voice, speed });
+    self.postMessage({ id, audio: a.audio, sr: a.sampling_rate }, [a.audio.buffer]);
+  } catch (err) { self.postMessage({ id, error: String(err && err.message || err) }); }
+};`;
+function ttsSay(text, voice, speed, onDl) {
+  if (!VOICE.worker) {
+    VOICE.worker = new Worker(URL.createObjectURL(new Blob([TTS_WORKER], { type: 'text/javascript' })), { type: 'module' });
+    VOICE.worker.onmessage = e => { const d = e.data, w = VOICE.wait.get(d.id); if (!w) return; if (d.dl != null) return w.onDl && w.onDl(d.dl); VOICE.wait.delete(d.id); d.error ? w.no(new Error(d.error)) : w.ok(d); };
+    VOICE.worker.onerror = e => { VOICE.wait.forEach(w => w.no(new Error('The voice engine could not start (' + (e.message || 'network') + ')'))); VOICE.wait.clear(); VOICE.worker = null; };
+  }
+  const id = ++VOICE.n; return new Promise((ok, no) => { VOICE.wait.set(id, { ok, no, onDl }); VOICE.worker.postMessage({ id, text, voice, speed }); });
+}
+// speak one script line → { blob, dur, words:[{w,s,e}] }; pauses follow the punctuation
+async function speakLine(line, voice, speed, onDl) {
+  const parts = line.match(/[^,;:.!?…—]+(?:[,;:.!?…—]+|$)/g) || [line], sr0 = 24000, PAUSE = { ',': .14, ';': .24, ':': .24, '—': .26, '.': .34, '!': .34, '?': .38, '…': .6 };
+  const chunks = [], words = []; let t = 0, sr = sr0;
+  for (const raw of parts) {
+    const txt = raw.trim(); if (!/[\p{L}\p{N}]/u.test(txt)) continue;
+    const r = await ttsSay(txt, voice, speed, onDl); sr = r.sr; let a = r.audio;
+    // trim the silence Kokoro leaves around each phrase
+    const thr = .012; let i0 = 0, i1 = a.length - 1; while (i0 < i1 && Math.abs(a[i0]) < thr) i0++; while (i1 > i0 && Math.abs(a[i1]) < thr) i1--;
+    a = a.subarray(Math.max(0, i0 - sr * .03), Math.min(a.length, i1 + sr * .06));
+    const d = a.length / sr, ws = txt.split(/\s+/), wlen = ws.map(w => w.replace(/[^\p{L}\p{N}]/gu, '').length + 1.5), tot = wlen.reduce((x, y) => x + y, 0);
+    let acc = 0; ws.forEach((w, k) => { words.push({ w, s: t + d * acc / tot, e: t + d * (acc + wlen[k]) / tot }); acc += wlen[k]; });
+    chunks.push(a); t += d;
+    const p = (txt.match(/(…|\.\.\.|[,;:.!?—])\W*$/) || [])[1], gap = PAUSE[p === '...' ? '…' : p] || .08;
+    chunks.push(new Float32Array(Math.round(sr * gap))); t += gap;
+  }
+  if (!chunks.length) return null;
+  const n = chunks.reduce((x, c) => x + c.length, 0) - chunks[chunks.length - 1].length, ab = new AudioBuffer({ length: Math.max(1, n), sampleRate: sr, numberOfChannels: 1 }), out = ab.getChannelData(0);
+  let o = 0; for (const c of chunks.slice(0, -1)) { out.set(c.subarray(0, Math.min(c.length, n - o)), o); o += c.length; }
+  return { blob: toWav(ab), dur: n / sr, words };
+}
+async function voiceScript(lines, voice, speed) {
+  const out = [];
+  for (let i = 0; i < lines.length; i++) {
+    const msg = `Recording the voice… line ${i + 1} of ${lines.length}`; busy(msg);
+    const r = await speakLine(lines[i], voice, speed, p => { const h = $('#ovBox h3'); if (h) h.lastChild.textContent = `Downloading the voice (one time only)… ${Math.round(p * 100)}%`; });
+    if (!r) { out.push(null); continue; }
+    const m = await addMediaBlob(r.blob, `Voice ${i + 1} – ${lines[i].slice(0, 32)}.wav`, 'audio', { generated: true });
+    out.push({ m, dur: r.dur, words: r.words });
+  }
+  return out;
+}
 async function genStory() {
   const lines = $('#gScript').value.split('\n').map(s => s.trim()).filter(Boolean);
   if (!lines.length) return toast('Write at least one line (or pick a template)');
   const th = THEMES[$('#gTheme').value], music = $('#gMusic').value, pace = $('#gPace').value, mode = $('#gMode').value, sfxOn = $('#gSfx').checked;
+  const voice = $('#gVoice').value, speed = +$('#gDelivery').value, voiceOnly = voice !== 'none' && $('#gVoiceOnly').checked;
+  let vo = null;
+  if (voice !== 'none') {
+    vo = await voiceScript(lines, voice, speed).catch(e => { throw new Error(e.message === 'Failed to fetch' ? 'Could not download the voice. Check your internet and try again.' : e.message); });
+    if (voiceOnly) { // just the narration, one clip per line, back to back with a short breath between
+      let t = startGen(mode); vo.forEach(v => { if (!v) return; S.audios.push({ id: uid++, mid: v.m.id, start: t, in: 0, out: v.dur, volume: 1, fi: 0, fo: .05 }); t += v.dur + .45; });
+      return finishGen('Voice added: one clip per line. Trim or move each one on the timeline.');
+    }
+  }
   const vis = th.useMedia ? visualMedia() : [];
   const offset = startGen(mode), made = [];
   lines.forEach((line, i) => {
-    const words = line.split(/\s+/).length, d = pace === 'auto' ? clamp(1.6 + words * .38, 2.5, 8) : +pace;
+    const words = line.split(/\s+/).length, v = vo && vo[i], d = v ? Math.max(2.2, v.dur + 1.1) : pace === 'auto' ? clamp(1.6 + words * .38, 2.5, 8) : +pace;
     let c;
     if (vis.length) c = clipFromMedia(vis[i % vis.length], d, i, { b: 75, vig: .45, preset: 'custom', volume: .2, ...(th.motion ? { motion: th.motion } : {}) });
     else { const pal = th.pal[i % th.pal.length]; c = newClip('bg', { out: d, bgStyle: th.bg, color: pal[0], color2: pal[1] }); }
@@ -1836,7 +1906,13 @@ async function genStory() {
     size = Math.round(size * (th.sizeMul || 1));
     const { upper, ...style } = th.text, pos = (isTitle && th.titlePos) || th.pos, tall = H > W;
     const place = pos ? { x: tall ? 50 : pos.x, y: pos.y, wrap: tall ? 84 : pos.wrap } : { x: 50, y: 50, wrap: 82 };
-    S.overlays.push(newOverlay('text', { ...style, ...(isTitle && th.title || {}), text: txt, start: st, dur: Math.max(.6, end - st), size, ...place, animIn: isTitle && th.hook ? th.hook : isTitle && !['words', 'karaoke', 'popwords'].includes(th.anim) ? 'pop' : th.anim, animOut: 'fade', loop: th.loop || 'none' }));
+    const v = vo && vo[i], timed = ['words', 'karaoke', 'popwords'];
+    let anim = isTitle && th.hook ? th.hook : isTitle && !timed.includes(th.anim) ? 'pop' : th.anim, wt;
+    if (v) { // the voice starts with the text; each word lights up as it is spoken
+      S.audios.push({ id: uid++, mid: v.m.id, start: st + .15, in: 0, out: v.dur, volume: 1, fi: 0, fo: .05 });
+      wt = v.words.map(w => w.s + .15); if (!isTitle && !timed.includes(anim)) anim = 'words';
+    }
+    S.overlays.push(newOverlay('text', { ...style, ...(isTitle && th.title || {}), text: txt, start: st, dur: Math.max(.6, end - st), size, ...place, animIn: anim, animOut: 'fade', loop: th.loop || 'none', ...(wt ? { wt } : {}) }));
   });
   layout();
   const total = S.total - offset;
@@ -1844,7 +1920,7 @@ async function genStory() {
     let m;
     if (music.startsWith('mid:')) m = media(+music.slice(4));
     else { busy('Composing ' + music.toLowerCase() + ' music…'); m = await makeMusic(music, total + .5); }
-    if (m) S.audios.push({ id: uid++, mid: m.id, start: offset, in: 0, out: Math.min(m.duration, total), volume: .8, fi: .3, fo: 2 });
+    if (m) S.audios.push({ id: uid++, mid: m.id, start: offset, in: 0, out: Math.min(m.duration, total), volume: vo ? .22 : .8, fi: .3, fo: 2 });
   }
   if (sfxOn) { busy('Adding sound effects…'); const script = lines.join('\n'); await autoSfx(made.map(x => x[0]), TEMPLATES.find(t => t.script.split('\n').map(s => s.trim()).filter(Boolean).join('\n') === script)); }
   finishGen();
